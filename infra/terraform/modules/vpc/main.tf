@@ -74,6 +74,13 @@ resource "aws_nat_gateway" "this" {
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 
+  lifecycle {
+    precondition {
+      condition     = local.nat_gateway_count <= length(var.availability_zones)
+      error_message = "nat_gateway_count cannot exceed the number of availability zones."
+    }
+  }
+
   tags = {
     Name = "${local.name_prefix}-nat-${count.index}"
   }
