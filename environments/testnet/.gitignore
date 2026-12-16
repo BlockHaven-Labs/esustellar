@@ -17,3 +17,12 @@ docker-compose.override.yaml
 config/secrets
 config/*.env.local
 *.local
+compose.override.yml
+compose.override.yaml
+docker-compose.*.override.yml
+
+# Filled-in copies of the secrets template
+config/secrets.*
+!config/secrets.example
+.env
+.env.*
