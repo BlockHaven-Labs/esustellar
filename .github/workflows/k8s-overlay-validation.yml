@@ -39,14 +39,17 @@ jobs:
             expected_network: public
             expected_namespace: esustellar
             expected_host: esustellar.io
+            expected_replicas: 3
           - overlay: staging
             expected_network: testnet
             expected_namespace: esustellar-staging
             expected_host: staging.esustellar.io
+            expected_replicas: 2
           - overlay: testnet
             expected_network: testnet
             expected_namespace: esustellar-testnet
             expected_host: testnet.esustellar.io
+            expected_replicas: 1
     steps:
       - uses: actions/checkout@v7
 
@@ -182,9 +185,10 @@ jobs:
       # own hostname (matching the per-environment record the DNS module
       # creates), the explicit Certificate must stay the only TLS source, and the
       # HPA must keep scaling on memory as well as CPU.
-      - name: Assert ingress host, TLS and HPA metrics
+      - name: Assert ingress, HPA and rollout configuration
         env:
           EXPECTED_HOST: ${{ matrix.expected_host }}
+          EXPECTED_REPLICAS: ${{ matrix.expected_replicas }}
           OVERLAY: ${{ matrix.overlay }}
         run: |
           python3 - <<'PY'
@@ -194,15 +198,51 @@ jobs:
 
           overlay = os.environ["OVERLAY"]
           host = os.environ["EXPECTED_HOST"]
+          expected_replicas = int(os.environ["EXPECTED_REPLICAS"])
           docs = [d for d in yaml.safe_load_all(open("rendered.yaml")) if d]
           errors = []
 
+          deployments = [
+              d for d in docs
+              if d["kind"] == "Deployment" and d["metadata"]["name"] == "esustellar-web"
+          ]
           ingresses = [d for d in docs if d["kind"] == "Ingress"]
           certs = [d for d in docs if d["kind"] == "Certificate"]
           hpas = [d for d in docs if d["kind"] == "HorizontalPodAutoscaler"]
-          for kind, found in (("Ingress", ingresses), ("Certificate", certs), ("HorizontalPodAutoscaler", hpas)):
+          web_hpas = [
+              d for d in hpas if d["metadata"]["name"] == "esustellar-web"
+          ]
+          for kind, found in (
+              ("Deployment esustellar-web", deployments),
+              ("Ingress", ingresses),
+              ("Certificate", certs),
+              ("HorizontalPodAutoscaler", web_hpas),
+          ):
               if not found:
                   errors.append(f"rendered overlay contains no {kind}")
+
+          for deployment in deployments:
+              replicas = deployment["spec"].get("replicas")
+              if replicas != expected_replicas:
+                  errors.append(
+                      f"Deployment replicas are {replicas!r}, expected {expected_replicas}"
+                  )
+
+              # Testnet deliberately runs one replica. Keep the rollout
+              # surge-only so a replacement is ready before the old pod exits.
+              if overlay == "testnet":
+                  strategy = deployment["spec"].get("strategy", {})
+                  rolling = strategy.get("rollingUpdate", {})
+                  if strategy.get("type") != "RollingUpdate":
+                      errors.append("testnet Deployment strategy is not RollingUpdate")
+                  if rolling.get("maxUnavailable") != 0:
+                      errors.append(
+                          "testnet maxUnavailable is not 0; a deploy could remove its only ready pod"
+                      )
+                  if rolling.get("maxSurge") != 1:
+                      errors.append(
+                          "testnet maxSurge is not 1; a replacement cannot be created before the old pod exits"
+                      )
 
           for ing in ingresses:
               spec = ing["spec"]
@@ -239,6 +279,17 @@ jobs:
               missing = {"cpu", "memory"} - resources
               if missing:
                   errors.append(f"HorizontalPodAutoscaler does not scale on {sorted(missing)}")
+
+          # A replicas transformer does not change the HPA floor. Keep the
+          # rendered baseline aligned so mainnet cannot scale below its intended
+          # capacity and testnet does not scale back above its cost baseline.
+          for hpa in web_hpas:
+              min_replicas = hpa["spec"].get("minReplicas")
+              if min_replicas != expected_replicas:
+                  errors.append(
+                      f"HorizontalPodAutoscaler minReplicas is {min_replicas!r}, "
+                      f"expected {expected_replicas}"
+                  )
 
           if errors:
               for err in errors:

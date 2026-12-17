@@ -3,7 +3,7 @@
 
 Run from anywhere: `python3 infra/scripts/check-terraform-versions.py`.
 Roots with no *.tf files (e.g. environments/testnet, now a contract-deploy
-workspace) are reported but not treated as a failure.
+workspace) are not treated as Terraform roots.
 """
 from __future__ import annotations
 
@@ -12,12 +12,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_ROOTS = (
-    "infra/terraform",
-    "infra/testnet",
-    "environments/staging",
-    "environments/testnet",
-)
+EXPECTED_ROOT_PROVIDERS = {
+    "infra/terraform": {"hashicorp/aws"},
+    "infra/terraform/state-bootstrap": {"hashicorp/aws"},
+    "infra/testnet": {"hashicorp/aws"},
+    "environments/staging": {"hashicorp/kubernetes"},
+}
 SKIP_PARTS = {".terraform", ".git", "modules"}
 REQUIRED_VERSION_RE = re.compile(r'required_version\s*=\s*"([^"]+)"')
 PROVIDER_RE = re.compile(
@@ -54,9 +54,17 @@ def scan_root(rel: str) -> dict:
 
 def main() -> int:
     roots = discover_roots()
-    for expected in EXPECTED_ROOTS:
+    errors: list[str] = []
+    for expected, required_providers in EXPECTED_ROOT_PROVIDERS.items():
         if expected not in roots:
-            print(f"NOTE: {expected} has no Terraform root; skipping")
+            errors.append(f"{expected}: expected Terraform root is missing")
+            continue
+        missing = required_providers - set(scan_root(expected)["providers"])
+        if missing:
+            errors.append(
+                f"{expected}: missing required provider pin(s): "
+                + ", ".join(sorted(missing))
+            )
 
     print(f"{'Root':<32} {'Terraform':<20} Providers")
     print("-" * 78)
@@ -71,7 +79,6 @@ def main() -> int:
             f"{rel:<32} {str(data['terraform']):<20} {providers or '(none)'}"
         )
 
-    errors: list[str] = []
     terraform_versions = {
         rel: data["terraform"]
         for rel, data in roots.items()
