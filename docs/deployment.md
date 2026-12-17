@@ -89,8 +89,9 @@ Outputs:
 ## 4. Docker Build & Push
 
 ```bash
-docker build -t ghcr.io/blockhaven-labs/esustellar-web:latest .
-docker push ghcr.io/blockhaven-labs/esustellar-web:latest
+IMAGE_TAG="$(git rev-parse --short HEAD)"
+docker build -t "ghcr.io/blockhaven-labs/esustellar-web:${IMAGE_TAG}" .
+docker push "ghcr.io/blockhaven-labs/esustellar-web:${IMAGE_TAG}"
 ```
 
 The Kubernetes manifests pull this web image from GHCR. The Terraform ECR
@@ -102,20 +103,28 @@ destination.
 ## 4a. Rollout, then invalidate the CDN cache
 
 **This step is mandatory after every deploy and is not optional.** See #1113.
+There is no committed workflow that builds/publishes the image or applies the
+Kubernetes manifests, so this invalidation is currently a manual operator step;
+no GitHub Actions workflow runs it automatically. The
+[post-deploy-smoke.yml](../.github/workflows/post-deploy-smoke.yml) workflow
+only runs smoke tests after a deployment and does not deploy the image or
+invalidate CloudFront.
 
 ```bash
 # 1. Roll out the new image and wait for it to become ready first.
 kubectl -n esustellar rollout status deployment/esustellar-web --timeout=10m
 
 # 2. Only then invalidate the CloudFront cache.
+CLOUDFRONT_DISTRIBUTION_ID="<distribution-id>" \
 bash infra/scripts/invalidate-cdn-cache.sh \
-  --distribution-id "$(terraform -chdir=infra/terraform output -raw distribution_id)" \
   --paths '/*' \
   --wait
 ```
 
 The script performs the rollout gate itself, so step 1 is belt-and-braces when
-it is run locally by hand.
+it is run locally by hand. Set `CLOUDFRONT_DISTRIBUTION_ID` to the distribution
+ID for the environment and ensure the AWS credentials in the deploy environment
+are authorized to create invalidations.
 
 ### Why the ordering matters
 
@@ -133,29 +142,33 @@ old assets again. Always wait for `rollout status` to report completion.
 
 The CI/CD role already holds `cloudfront:CreateInvalidation`, scoped to this
 project's distribution (`infra/terraform/modules/iam/main.tf`), so no IAM change
-is required. The CDN module's `invalidation_required` output declares whether an
-environment expects this step, and `invalidation_command` emits the exact command
-so no distribution id needs to be hardcoded in a pipeline.
+is required. For roots that instantiate the CDN module, its
+`invalidation_required` and `invalidation_command` outputs expose the expected
+step and command. The script also accepts the distribution ID via
+`CLOUDFRONT_DISTRIBUTION_ID` or `--distribution-id`.
 
 A single `/*` invalidation is one path, which is inside the 1000 free paths per
 month. Do not loop over individual asset paths.
 
-## 5. Production Deploy
+## 5. Kubernetes Deploy
 
 ```bash
-ssh <production-host>
-cd /opt/esustellar
-docker compose pull
-docker compose up -d
+ENVIRONMENT=mainnet
+IMAGE_TAG="$(git rev-parse --short HEAD)"
+
+# Pin the just-published immutable image in the environment overlay.
+infra/scripts/deploy/set-image-tag.sh "$ENVIRONMENT" "$IMAGE_TAG"
+
+# Apply the overlay and wait until the new image is ready.
+kubectl apply -k "infra/k8s/overlays/${ENVIRONMENT}"
+kubectl -n esustellar rollout status deployment/esustellar-web --timeout=10m
+
+# After the rollout succeeds, run the mandatory cache invalidation in §4a.
 ```
 
-## Rollback
-
-```bash
-docker compose down
-docker compose pull <previous-tag>
-docker compose up -d
-```
+Use the same sequence for `staging` and `testnet`, with the corresponding
+overlay and image tag. After every new image rollout, complete §4a before
+considering the deploy finished.
 
 A k8s rollout is rolled back with `infra/scripts/rollback/rollback.sh`, which
 covers both the application layer and Terraform applies — see the scope block at
@@ -167,6 +180,7 @@ staleness as a rolled-forward one.
 
 ## CI Pipeline
 
-There is currently no committed Docker image publishing workflow. Build and
-push the GHCR image manually as shown above; the `docker-ci.yml` workflow
-referenced in earlier revisions is not present.
+There is currently no committed Docker image publishing or Kubernetes apply
+workflow. Build, push, and deploy the GHCR image manually as described above.
+The cache invalidation in §4a is part of that manual deploy sequence and must
+run after the Kubernetes rollout completes.

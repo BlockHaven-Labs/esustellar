@@ -1,59 +1,27 @@
-# Actions Process
+# GitHub Actions and Deployment
 
-## Overview
+GitHub Actions currently runs validation and test workflows, but there is no
+committed workflow that builds or publishes the web image or applies the
+Kubernetes manifests. The
+[post-deploy-smoke.yml](../.github/workflows/post-deploy-smoke.yml) workflow
+only runs smoke tests after a successful deployment; it does not deploy or
+invalidate the CDN.
 
-```
-Developer Push → GitHub Actions → Build → Deploy
-```
-
-## Step-by-Step
-
-### 1. Build Actions
-
-```bash
-cd contracts/savings && stellar contract build
-cd ../registry && stellar contract build
-```
-
-### 2. Deploy to Testnet
+The current Kubernetes deployment is manual. For every new image, follow the
+build, overlay apply, and rollout steps in [the deployment guide](deployment.md).
+Run the repo-relative commands from the repository root.
+After `kubectl rollout status` succeeds, invalidate CloudFront as the final
+deployment step:
 
 ```bash
-STELLAR_NETWORK=testnet ./deploy.sh
+CLOUDFRONT_DISTRIBUTION_ID="<distribution-id>" \
+bash infra/scripts/invalidate-cdn-cache.sh --paths '/*' --wait
 ```
 
-### 3. Verify
+The invalidation script waits for the `esustellar-web` rollout itself and exits
+without invalidating if the rollout has not completed. Set the distribution ID
+for the target environment and use AWS credentials authorized to create the
+invalidation. Do not consider the deploy complete until this step succeeds.
 
-- Check `deployment-info.json` for contract IDs
-- Confirm `.env.local` is updated
-- Run frontend health check
-
-### 4. Docker Build & Push
-
-```bash
-docker build -t ghcr.io/blockhaven-labs/esustellar-web:latest .
-docker push ghcr.io/blockhaven-labs/esustellar-web:latest
-```
-
-### 5. Production Deploy
-
-```bash
-ssh <production-host>
-cd /opt/esustellar
-docker compose pull
-docker compose up -d
-```
-
-## Rollback
-
-```bash
-docker compose down
-docker compose pull <previous-tag>
-docker compose up -d
-```
-
-## CI Pipeline
-
-The `.github/workflows/docker-ci.yml` workflow handles:
-- Multi-arch Docker build (amd64 + arm64)
-- Layer caching for fast rebuilds
-- GHCR push on main branch pushes
+See [the deployment guide](deployment.md) for why invalidation must follow the
+rollout and for the rollback procedure.
