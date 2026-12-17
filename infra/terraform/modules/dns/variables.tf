@@ -53,7 +53,7 @@ variable "failover_zone_id" {
 }
 
 variable "health_check_path" {
-  description = "HTTPS path the failover health check requests from the ALB. Must return a body containing the match string configured by Route53."
+  description = "HTTPS path the failover health check requests from the ALB."
   type        = string
   default     = "/api/health"
 }

@@ -51,7 +51,7 @@ resource "aws_route53_health_check" "primary" {
 
   fqdn              = var.alb_dns_name
   port              = 443
-  type              = "HTTPS_STR_MATCH"
+  type              = "HTTPS"
   resource_path     = var.health_check_path
   failure_threshold = 3
   request_interval  = 30
@@ -136,8 +136,11 @@ resource "aws_route53_record" "primary_a" {
   type    = "A"
 
   set_identifier  = local.primary_set_identifier
-  failover_rrole  = "PRIMARY"
   health_check_id = aws_route53_health_check.primary[0].id
+
+  failover_routing_policy {
+    type = "PRIMARY"
+  }
 
   alias {
     name                   = var.alb_dns_name
@@ -154,8 +157,11 @@ resource "aws_route53_record" "primary_aaaa" {
   type    = "AAAA"
 
   set_identifier  = local.primary_set_identifier
-  failover_rrole  = "PRIMARY"
   health_check_id = aws_route53_health_check.primary[0].id
+
+  failover_routing_policy {
+    type = "PRIMARY"
+  }
 
   alias {
     name                   = var.alb_dns_name
@@ -179,9 +185,11 @@ resource "aws_route53_record" "failover_secondary_a" {
   name    = local.subdomain
   type    = "A"
 
-  set_identifier  = local.secondary_set_identifier
-  failover_rrole  = "SECONDARY"
-  health_check_id = aws_route53_health_check.primary[0].id
+  set_identifier = local.secondary_set_identifier
+
+  failover_routing_policy {
+    type = "SECONDARY"
+  }
 
   alias {
     name                   = var.failover_dns_name
@@ -197,9 +205,11 @@ resource "aws_route53_record" "failover_secondary_aaaa" {
   name    = local.subdomain
   type    = "AAAA"
 
-  set_identifier  = local.secondary_set_identifier
-  failover_rrole  = "SECONDARY"
-  health_check_id = aws_route53_health_check.primary[0].id
+  set_identifier = local.secondary_set_identifier
+
+  failover_routing_policy {
+    type = "SECONDARY"
+  }
 
   alias {
     name                   = var.failover_dns_name
