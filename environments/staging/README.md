@@ -41,9 +41,23 @@ created here must exist before applying that overlay.
 
 ## Prerequisites
 
-Mirrors the testnet README so both environments document the same setup:
+Aligned with the testnet README (the two workspaces differ in purpose, not in
+required tooling basics):
 
-- Terraform 1.5+
+- Terraform >= 1.6 (CI pins 1.6.6)
 - kubectl, with a `staging` kubeconfig context
 - Access to the Terraform backend (`backend/staging.hcl`)
 - Secrets supplied via `infra/secrets/` (never committed)
+- Node.js 20+ and Docker are optional, only needed if validating the web image
+  or local compose stack; they are not required to apply this workspace.
+
+## Setup steps
+
+1. Configure the `staging` kube context and confirm `kubectl config current-context`.
+2. Ensure the staging state backend exists and credentials are configured.
+3. Run `terraform init -backend-config=backend/staging.hcl`, then review `terraform plan` and apply.
+4. Apply the canonical workload overlay described under "Kubernetes manifests" below.
+5. Supply runtime secrets separately through `infra/secrets/`.
+
+See also the archived [testnet workspace README](../testnet/README.md) for the
+contract-deployment and Docker Compose workflow, which is not duplicated here.

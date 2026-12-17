@@ -12,7 +12,10 @@ To avoid confusion between configuration files across the monorepo:
 | **`infra/secrets/templates/.env.example`** | Canonical infra & monorepo secrets reference | SRE / DevOps / CI operators | Canonical inventory for cluster & CI secrets |
 | **`environments/testnet/config/secrets.example`** | Testnet sandbox Docker Compose secrets | Testnet sandbox operators | Copy to text files in `environments/testnet/config/secrets/` |
 
-For detailed secrets management policies and rotation cadences, refer to [`infra/secrets/README.md`](../infra/secrets/README.md).
+For detailed secrets management policies, the authoritative file-relationship
+table and rotation cadences, refer to
+[`infra/secrets/README.md`](../infra/secrets/README.md). Each template's header
+also repeats which file to copy where.
 
 
 ## `apps/web`

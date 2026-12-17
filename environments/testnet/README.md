@@ -30,11 +30,27 @@ environments/testnet/
 
 ## Prerequisites
 
+The same required basics as the [staging workspace README](../staging/README.md),
+plus the testnet-specific tools:
+
 - Docker & Docker Compose
 - Stellar CLI (`cargo install stellar-cli --features opt`)
 - Node.js 20+
 - kubectl (for Kubernetes deployment via `infra/k8s/overlays/testnet/`)
+- Terraform >= 1.6 and backend access only when provisioning shared AWS
+  resources in `infra/testnet/`; this README's contract workflow does not need
+  Terraform
 - Access to Stellar Testnet
+
+## Setup steps
+
+1. Copy and fill the secrets template as shown under "Quick Start" below.
+2. Deploy/register the contracts with `scripts/deploy.sh` (or use an existing
+   deployment recorded in `deployment-info.json`).
+3. Run the local stack with Docker Compose, or deploy the canonical overlay
+   `infra/k8s/overlays/testnet/` to the cluster.
+4. Verify contract IDs in the rendered environment/ConfigMap before exposing
+   the app; do not apply the legacy `k8s/config/*` templates directly.
 
 ## Quick Start
 
@@ -123,21 +139,20 @@ writes the contract IDs, the second only checks them.
 removed in favour of `infra/k8s/overlays/testnet/`, which is the canonical,
 maintained configuration and is referenced by CI and the infrastructure docs.
 
-Authoritative testnet Kubernetes resources:
-
-- **Namespace**: `esustellar-testnet` (declared in `k8s/namespaces/testnet.yaml`)
-- **ConfigMap / Secret**: the Kustomize base reads `esustellar-web-config` and
-  `esustellar-web-secrets`, which this repo does not define. The files in
-  `k8s/config/` belong to the legacy flat tree (see `k8s/README.md`).
-- **Deployment / Service / Ingress / HPA / Certificate**:
-  `infra/k8s/base/*` assembled via `infra/k8s/overlays/testnet/kustomization.yaml`
+Authoritative testnet Kubernetes resources are rendered from
+`infra/k8s/base/*` by `infra/k8s/overlays/testnet/kustomization.yaml`
+(namespace `esustellar-testnet`). The flat files under `k8s/config/` are
+placeholder templates retained by the deprecated tree; see `k8s/README.md`.
+Do not edit or apply them as the live testnet config.
 
 ## Post-Deployment
 
 After deploying contracts:
 
 1. **Verify Deployment**: Check `deployment-info.json` for contract IDs
-2. **Update ConfigMap**: Put the deployed contract IDs in the ConfigMap your cluster uses (see the note above)
+2. **Update Environment Config**: Use the repository render/sync tooling for
+   the canonical `infra/k8s/overlays/testnet` configuration; never commit live
+   IDs into the legacy `k8s/config/testnet-configmap.yaml` template
 3. **Test Contracts**: Use Stellar explorers to verify contract deployment
 4. **Monitor Logs**: Check application logs for any connection issues
 
