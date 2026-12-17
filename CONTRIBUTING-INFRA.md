@@ -29,7 +29,8 @@ to enforce it, enable **Require review from Code Owners** on the `main` branch
 protection rule (see [docs/branch-protection.md](docs/branch-protection.md)).
 
 When you touch any of those paths, expect an infra-knowledgeable reviewer to be
-requested automatically; do not treat a generic approval as sufficient.
+requested automatically; an approval from a reviewer without infra context
+does not satisfy that requirement.
 
 ## Principles
 
