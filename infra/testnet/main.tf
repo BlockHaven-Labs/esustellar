@@ -21,6 +21,8 @@ module "vpc" {
   availability_zones    = slice(data.aws_availability_zones.available.names, 0, 2)
   public_subnet_cidrs   = [for index in range(2) : cidrsubnet("10.0.0.0/16", 8, index)]
   private_subnet_cidrs  = [for index in range(2) : cidrsubnet("10.0.0.0/16", 8, index + 2)]
+  # #1545: testnet deliberately trades AZ redundancy for cost with one NAT
+  # gateway; production/staging use the module default (one per AZ).
   nat_gateway_count     = 1
   enable_flow_logs      = true
   allowed_ingress_cidrs = var.allowed_ingress_cidrs
