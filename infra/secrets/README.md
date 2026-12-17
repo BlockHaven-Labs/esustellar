@@ -136,11 +136,6 @@ migrated.
 | `GHCR_TOKEN` | `GHCR_PAT` | earlier revisions of `infra/docs/secrets.md` |
 | `SLACK_WEBHOOK_URL` | `ALERTMANAGER_SLACK_WEBHOOK_URL` | `templates/.env.example`; Kubernetes Secret key is `slack-webhook-url` |
 
-`infra/testnet/main.tf` also hardcodes the network passphrase as
-`Test Suggested Ledger ; October 2022`, which is not a real Stellar passphrase;
-the correct testnet value is `Test SDF Network ; September 2015`. Tracked
-separately — it is a code bug, not a documentation one.
-
 ## Local Development
 
 Copy the template and fill in development values:

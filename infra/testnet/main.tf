@@ -41,7 +41,7 @@ resource "aws_ssm_parameter" "stellar_network_passphrase" {
   name        = "/${var.project_name}/testnet/stellar-network-passphrase"
   description = "Stellar testnet network passphrase"
   type        = "String"
-  value       = "Test Suggested Ledger ; October 2022"
+  value       = "Test SDF Network ; September 2015"
 
   tags = module.storage.common_tags
 }
