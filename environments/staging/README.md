@@ -43,7 +43,7 @@ created here must exist before applying that overlay.
 
 Mirrors the testnet README so both environments document the same setup:
 
-- Terraform 1.5+
+- Terraform 1.6.x (the root pins `~> 1.6.0`)
 - kubectl, with a `staging` kubeconfig context
 - Access to the Terraform backend (`backend/staging.hcl`)
 - Secrets supplied via `infra/secrets/` (never committed)
