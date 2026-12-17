@@ -41,10 +41,12 @@ environments/testnet/
 ### 1. Setup Configuration
 
 ```bash
-# Copy secrets template and fill in values
+# Docker Compose reads one file per secret; config/secrets.example lists them
 cd environments/testnet/config
-cp secrets.example secrets/
-# Edit secrets/ files with actual values
+mkdir -p secrets
+printf '%s' '<stellar seed>' > secrets/stellar_seed.txt
+printf '%s' 'https://soroban-testnet.stellar.org' > secrets/soroban_rpc_url.txt
+printf '%s' 'Test SDF Network ; September 2015' > secrets/stellar_network_passphrase.txt
 ```
 
 ### 2. Deploy Contracts

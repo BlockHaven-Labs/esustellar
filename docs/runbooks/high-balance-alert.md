@@ -22,7 +22,7 @@ This runbook covers triage and resolution steps for all critical alerts in the e
 
 ## Alert: Deployer Balance Low
 
-**Trigger**: Stellar deployer account balance < 10 XLM.
+**Trigger**: `DeployerBalanceCritical` fires when the deployer balance is below 100 XLM (`DeployerBalanceWarning` warns below 500 XLM).
 
 **Triage**:
 1. Run `bash scripts/check-deployer-balance.sh`.
@@ -45,6 +45,47 @@ This runbook covers triage and resolution steps for all critical alerts in the e
 **Resolution**:
 - If contract IDs are stale: run `bash infra/scripts/rollback/rollback.sh testnet`.
 - If Horizon is down: switch the RPC endpoint in the app config and redeploy.
+
+---
+
+## Alert: Stellar RPC Down
+
+**Trigger**: `StellarRpcDown`, `probe_success{job="stellar-rpc"} == 0` for > 1 minute.
+
+**Triage**:
+1. Run `bash infra/scripts/healthcheck.sh`.
+2. Check the RPC provider's status page and the endpoint configured in the app.
+
+**Resolution**:
+- Switch to a healthy RPC endpoint and redeploy.
+
+---
+
+## Alert: Deployer Balance Exporter Down
+
+**Trigger**: `BalanceExporterDown` for > 2 minutes. While it is down, low balances are not detected.
+
+**Triage**:
+1. `kubectl -n esustellar-monitoring get pods | grep deployer-balance-exporter`
+2. `kubectl -n esustellar-monitoring logs deploy/deployer-balance-exporter`
+3. Check the balance by hand with `bash scripts/check-deployer-balance.sh`.
+
+**Resolution**:
+- Fix the config or image error shown in the logs, then `kubectl -n esustellar-monitoring rollout restart deploy/deployer-balance-exporter`.
+
+---
+
+## Alert: Prometheus Down or Config Reload Failed
+
+**Trigger**: `PrometheusNotReady` (no alerts are evaluated) or `PrometheusConfigReloadFailed`, both after 1 minute.
+
+**Triage**:
+1. `kubectl -n esustellar-monitoring get pods`
+2. Read the Prometheus pod logs for the parse or startup error.
+3. Review recent changes to `infra/monitoring/prometheus/`.
+
+**Resolution**:
+- Revert or fix the offending rule or config and re-apply `infra/monitoring/prometheus/`.
 
 ---
 

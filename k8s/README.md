@@ -5,6 +5,9 @@
 > recorded in `infra/README.md` and `docs/adr/003-kubernetes-infrastructure-structure.md`.
 > Per ADR 003, nothing here is deleted until the gaps below are closed.
 
+If manifests from both trees were already applied to a cluster, follow the
+[dual manifest tree incident runbook](../docs/runbooks/dual-manifest-tree-incident.md).
+
 This tree is plain per-environment YAML with no `kustomization.yaml`. Nothing in
 `.github/workflows/` applies it (or `infra/k8s/`); manifests are applied manually.
 
