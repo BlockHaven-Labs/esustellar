@@ -59,12 +59,47 @@ resource "aws_ecs_cluster" "web" {
   tags = module.storage.common_tags
 }
 
+# Fargate needs an execution role to resolve `secrets` and write awslogs.
+resource "aws_iam_role" "web_execution" {
+  name = "${var.project_name}-testnet-web-execution"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Action    = "sts:AssumeRole"
+      Principal = { Service = "ecs-tasks.amazonaws.com" }
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "web_execution" {
+  role       = aws_iam_role.web_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+}
+
+resource "aws_iam_role_policy" "web_execution_parameters" {
+  name = "read-stellar-parameters"
+  role = aws_iam_role.web_execution.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Action = ["ssm:GetParameters"]
+      Resource = [
+        aws_ssm_parameter.stellar_rpc_url.arn,
+        aws_ssm_parameter.stellar_network_passphrase.arn,
+      ]
+    }]
+  })
+}
+
 resource "aws_ecs_task_definition" "web" {
   family                   = "${var.project_name}-testnet-web"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
   cpu                      = 256
   memory                   = 512
+  execution_role_arn       = aws_iam_role.web_execution.arn
 
   container_definitions = jsonencode([
     {
