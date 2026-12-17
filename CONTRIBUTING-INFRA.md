@@ -14,21 +14,22 @@ The infra folder includes:
 
 ## Branch Protection
 
-The `main` branch is protected. `docs/branch-protection.md` is the single source
-of truth for the rules (required status checks, review count, force-push policy)
-and their setup; they are not restated here so they cannot drift.
+The `main` branch is protected. [docs/branch-protection.md](docs/branch-protection.md)
+is the single source of truth for the rules (required status checks, review
+count, force-push policy) and their setup; they are not restated here so they
+cannot drift.
 
 ### Required reviewers by path (CODEOWNERS)
 
-`.github/CODEOWNERS` narrows "at least 1 approval" to an owner with infra
+`.github/CODEOWNERS` narrows the required approval to an owner with infra
 context for every path that changes running infrastructure: `infra/`, `k8s/`,
 `monitoring/`, `environments/`, `.github/workflows/`, `infracost.yml`,
 `Dockerfile` and `docker-compose.yml`. CODEOWNERS only *requests* a review —
 to enforce it, enable **Require review from Code Owners** on the `main` branch
-protection rule (see `docs/branch-protection.md`).
+protection rule (see [docs/branch-protection.md](docs/branch-protection.md)).
 
 When you touch any of those paths, expect an infra-knowledgeable reviewer to be
-requested automatically; do not treat a generic "1 approval" as sufficient.
+requested automatically; do not treat a generic approval as sufficient.
 
 ## Principles
 
