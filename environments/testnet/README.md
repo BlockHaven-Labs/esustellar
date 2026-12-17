@@ -41,10 +41,12 @@ environments/testnet/
 ### 1. Setup Configuration
 
 ```bash
-# Copy secrets template and fill in values
+# Docker Compose reads one file per secret; config/secrets.example lists them
 cd environments/testnet/config
-cp secrets.example secrets/
-# Edit secrets/ files with actual values
+mkdir -p secrets
+printf '%s' '<stellar seed>' > secrets/stellar_seed.txt
+printf '%s' 'https://soroban-testnet.stellar.org' > secrets/soroban_rpc_url.txt
+printf '%s' 'Test SDF Network ; September 2015' > secrets/stellar_network_passphrase.txt
 ```
 
 ### 2. Deploy Contracts
@@ -110,6 +112,10 @@ The `scripts/deploy.sh` script handles the complete contract deployment process:
 4. **Deploy Savings**: Deploys the savings contract
 5. **Update Environment**: Updates frontend `.env.local` with contract IDs
 6. **Save Metadata**: Records deployment information
+7. **Validate**: Runs `infra/scripts/deploy/validate-env.sh` on the updated `.env.local`
+
+`deploy.sh` and `validate-env.sh` are one deployment path: the first deploys and
+writes the contract IDs, the second only checks them.
 
 ## Kubernetes Deployment
 
@@ -120,8 +126,9 @@ maintained configuration and is referenced by CI and the infrastructure docs.
 Authoritative testnet Kubernetes resources:
 
 - **Namespace**: `esustellar-testnet` (declared in `k8s/namespaces/testnet.yaml`)
-- **ConfigMap / Secret**: `k8s/config/testnet-configmap.yaml`,
-  `k8s/config/testnet-secret.yaml`
+- **ConfigMap / Secret**: the Kustomize base reads `esustellar-web-config` and
+  `esustellar-web-secrets`, which this repo does not define. The files in
+  `k8s/config/` belong to the legacy flat tree (see `k8s/README.md`).
 - **Deployment / Service / Ingress / HPA / Certificate**:
   `infra/k8s/base/*` assembled via `infra/k8s/overlays/testnet/kustomization.yaml`
 
@@ -130,7 +137,7 @@ Authoritative testnet Kubernetes resources:
 After deploying contracts:
 
 1. **Verify Deployment**: Check `deployment-info.json` for contract IDs
-2. **Update ConfigMap**: Update `k8s/config/testnet-configmap.yaml` with deployed contract IDs
+2. **Update ConfigMap**: Put the deployed contract IDs in the ConfigMap your cluster uses (see the note above)
 3. **Test Contracts**: Use Stellar explorers to verify contract deployment
 4. **Monitor Logs**: Check application logs for any connection issues
 
@@ -188,10 +195,10 @@ kubectl delete namespace esustellar-testnet
 
 ## Related Documentation
 
-- [Main Deployment Guide](../../../docs/deployment.md)
-- [Infrastructure Overview](../../../docs/architecture.md)
-- [Environment Variables](../../../docs/env-vars.md)
-- [Docker Secrets](../../../docs/docker-secrets.md)
+- [Main Deployment Guide](../../docs/deployment.md)
+- [Infrastructure Overview](../../docs/architecture.md)
+- [Environment Variables](../../docs/env-vars.md)
+- [Docker Secrets](../../docs/docker-secrets.md)
 
 ## Docker Compose scope
 

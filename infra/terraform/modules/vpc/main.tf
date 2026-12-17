@@ -74,6 +74,13 @@ resource "aws_nat_gateway" "this" {
   allocation_id = aws_eip.nat[count.index].id
   subnet_id     = aws_subnet.public[count.index].id
 
+  lifecycle {
+    precondition {
+      condition     = local.nat_gateway_count <= length(var.availability_zones)
+      error_message = "nat_gateway_count cannot exceed the number of availability zones."
+    }
+  }
+
   tags = {
     Name = "${local.name_prefix}-nat-${count.index}"
   }
@@ -139,35 +146,40 @@ resource "aws_security_group" "alb" {
   description = "Public-facing load balancer; terminates TLS for ${var.domain_suffix}"
   vpc_id      = aws_vpc.this.id
 
-  ingress {
-    description = "HTTP from the allowed CIDRs (redirects to HTTPS at the listener)"
-    from_port   = 80
-    to_port     = 80
-    protocol    = "tcp"
-    cidr_blocks = var.allowed_ingress_cidrs
-  }
-
-  ingress {
-    description = "HTTPS from the allowed CIDRs"
-    from_port   = 443
-    to_port     = 443
-    protocol    = "tcp"
-    cidr_blocks = var.allowed_ingress_cidrs
-  }
-
-  egress {
-    description = "Forward to the workload security group only"
-    from_port   = var.application_port
-    to_port     = var.application_port
-    protocol    = "tcp"
-    security_groups = [
-      aws_security_group.workload.id,
-    ]
-  }
-
   tags = {
     Name = "${local.name_prefix}-alb"
   }
+}
+
+# The ALB's rules are separate resources: its egress names the workload group and
+# the workload group's ingress names the ALB, which is a cycle if both are inline.
+resource "aws_vpc_security_group_ingress_rule" "alb_http" {
+  for_each          = toset(var.allowed_ingress_cidrs)
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTP from the allowed CIDRs (redirects to HTTPS at the listener)"
+  from_port         = 80
+  to_port           = 80
+  ip_protocol       = "tcp"
+  cidr_ipv4         = each.value
+}
+
+resource "aws_vpc_security_group_ingress_rule" "alb_https" {
+  for_each          = toset(var.allowed_ingress_cidrs)
+  security_group_id = aws_security_group.alb.id
+  description       = "HTTPS from the allowed CIDRs"
+  from_port         = 443
+  to_port           = 443
+  ip_protocol       = "tcp"
+  cidr_ipv4         = each.value
+}
+
+resource "aws_vpc_security_group_egress_rule" "alb_to_workload" {
+  security_group_id            = aws_security_group.alb.id
+  description                  = "Forward to the workload security group only"
+  from_port                    = var.application_port
+  to_port                      = var.application_port
+  ip_protocol                  = "tcp"
+  referenced_security_group_id = aws_security_group.workload.id
 }
 
 resource "aws_security_group" "workload" {
