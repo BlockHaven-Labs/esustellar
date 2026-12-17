@@ -22,7 +22,7 @@ trap 'notify_failure "backup-indexer.sh failed on line $LINENO with exit code $?
 # failed with NoSuchBucket against a bucket an operator had to create by hand,
 # with no versioning, no encryption and no expiry. The default is now derived
 # from the same ${project_name}-${environment}-backups name that
-# infra/terraform/main.tf provisions (aws_s3_bucket.backups), and the value can
+# infra/terraform/modules/storage provisions (aws_s3_bucket.backups), and the value can
 # also be read straight from `terraform output -raw backups_bucket_uri`.
 PROJECT_NAME="${PROJECT_NAME:-esustellar}"
 ENVIRONMENT="${ENVIRONMENT:-testnet}"

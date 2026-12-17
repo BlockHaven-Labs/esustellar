@@ -130,6 +130,13 @@ dropdb -h "$DB_HOST" -U "$DB_USER" "$DRILL_DB"
 Log the drill date and elapsed time. A drill that fails is a **backup bug**, not
 a drill bug — treat it with the same urgency as a failed backup run.
 
+### Drill log
+
+No restore drill against a real backup is recorded yet. Add a row after each one.
+
+| Date | Environment | Backup file | Restore time | Result |
+|---|---|---|---|---|
+
 ## RPO / RTO
 
 | Property | Value | Determined by |
@@ -142,7 +149,7 @@ a drill bug — treat it with the same urgency as a failed backup run.
 The destination bucket is **provisioned by Terraform**, not created by hand:
 
 ```
-aws_s3_bucket.backups  in  infra/terraform/main.tf   →  ${PROJECT_NAME}-${ENVIRONMENT}-backups
+aws_s3_bucket.backups  in  infra/terraform/modules/storage/main.tf   →  ${PROJECT_NAME}-${ENVIRONMENT}-backups
 ```
 
 It matches the `uploads` bucket's posture: versioning enabled, SSE-KMS with the
