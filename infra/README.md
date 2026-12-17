@@ -10,8 +10,8 @@
 # Vercel's generated workflow template is not committed and is not the
 # production source of truth. It currently includes `--prod`, which conflicts
 # with ADR 003; do not enable it for production without revisiting that decision.
-# ECS-related Terraform IAM scaffolding is likewise not a current deployment
-# path. If this summary and the ADR ever disagree, the ADR is the decision record.
+# ECS is not a production path either: the IAM module scaffolding is unused, and
+# the only ECS service defined is the testnet one in infra/testnet/main.tf. If this summary and the ADR ever disagree, the ADR is the decision record.
 
 # Infra Overview
 
