@@ -1,4 +1,4 @@
-# ADR 003: Kubernetes Infrastructure Structure
+# ADR 005: Kubernetes Infrastructure Structure
 
 **Status:** Accepted
 
@@ -48,6 +48,12 @@ No existing Kubernetes resources are deleted or moved as part of this
 ADR. Any future consolidation or deprecation of resources in `k8s/`
 should be handled as a separate change after confirming that the
 resources are not still required.
+
+## Infrastructure cost impact
+
+None by itself: this ADR records directory ownership and does not provision or
+change resources. Keeping one canonical tree does prevent duplicate workloads
+from being applied, which would otherwise multiply cluster cost.
 
 ## Consequences
 
