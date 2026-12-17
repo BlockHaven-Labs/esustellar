@@ -10,10 +10,21 @@
 # `retention_period` (720h) and readable by anyone with dashboard access.
 #
 # Loki is a log store, not a secret store, so the fix is to not put the secret
-# in it. These stages run on every line both scrape jobs below ship, declared
-# directly on each job rather than behind a `match.selector` — a selector keyed
-# on `job` is fragile here because the `local-logs` static config overwrites that
-# label with its own value, which would silently drop half the pipeline.
+# in it. These stages run on every line both scrape jobs below ship. They are
+# defined once (the `&redact_secrets` anchor) and attached to each job directly
+# rather than behind a `match.selector`: a selector keyed on `job` is fragile
+# here because the `local-logs` static config overwrites that label with its own
+# value, which would silently drop half the pipeline.
+#
+# How `replace` works, because getting it wrong leaks the secret: Promtail
+# replaces only the text matched by each *capture group* in `expression`. A
+# pattern with no group replaces nothing; an empty group `()` matches the empty
+# string between every character and splices the marker in everywhere while
+# leaving the secret readable. Each pattern below therefore captures exactly the
+# text to remove. A standalone `regex` stage only extracts values and redacts
+# nothing, so none is used. Verify any change with:
+#   printf 'key S...\n' | docker run --rm -i -v "$PWD/infra/monitoring/promtail:/cfg" \
+#     grafana/promtail:2.9.4 -config.file=/cfg/promtail-config.yaml -stdin -dry-run
 #
 # Scope and limits, stated rather than implied:
 #   - The `[A-Z2-7]` class excludes `0`, `1`, `8` and `9`, which StrKey does not
@@ -39,23 +50,22 @@ clients:
 
 scrape_configs:
   - job_name: docker-containers
-    pipeline_stages:
-      # Canonical Stellar secret key (StrKey): S + 55 base32 chars.
-      - regex:
-          expression: '(?P<redacted_stellar_secret>S[A-Z2-7]{55})'
+    pipeline_stages: &redact_secrets
+      # Canonical Stellar secret key (StrKey): S + 55 base32 chars. \b stops a
+      # match inside a longer base32 run.
       - replace:
-          expression: '(?P<redacted_stellar_secret>)'
+          expression: '\b(S[A-Z2-7]{55})\b'
           replace: '[REDACTED_STELLAR_SECRET]'
-      # Named-secret backstop: keep the key name for debugging, drop the value.
-      - regex:
-          expression: '(?i)(secret[_ -]?key|private[_ -]?key|mnemonic|passphrase|password|token|api[_ -]?key)(\s*[:=]\s*)(\S+)'
+      # Named-secret backstop: only the value is captured, so the key name
+      # stays visible for debugging.
       - replace:
-          expression: '(?i)(secret[_ -]?key|private[_ -]?key|mnemonic|passphrase|password|token|api[_ -]?key)(\s*[:=]\s*)(\S+)'
-          replace: '$1$2[REDACTED]'
+          expression: '(?i)(?:secret[_ -]?key|private[_ -]?key|mnemonic|passphrase|password|token|api[_ -]?key)\s*[:=]\s*(\S+)'
+          replace: '[REDACTED]'
       # Long base64 blobs are the shape a raw secret or an exported keypair
       # takes when JSON- or env-encoded rather than printed in canonical form.
+      # Note: 64-char hex transaction hashes also match and are redacted.
       - replace:
-          expression: '[A-Za-z0-9+/]{60,}={0,2}'
+          expression: '([A-Za-z0-9+/]{60,}={0,2})'
           replace: '[REDACTED_LONG_B64]'
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
@@ -68,20 +78,7 @@ scrape_configs:
         target_label: 'stream'
 
   - job_name: local-logs
-    pipeline_stages:
-      - regex:
-          expression: '(?P<redacted_stellar_secret>S[A-Z2-7]{55})'
-      - replace:
-          expression: '(?P<redacted_stellar_secret>)'
-          replace: '[REDACTED_STELLAR_SECRET]'
-      - regex:
-          expression: '(?i)(secret[_ -]?key|private[_ -]?key|mnemonic|passphrase|password|token|api[_ -]?key)(\s*[:=]\s*)(\S+)'
-      - replace:
-          expression: '(?i)(secret[_ -]?key|private[_ -]?key|mnemonic|passphrase|password|token|api[_ -]?key)(\s*[:=]\s*)(\S+)'
-          replace: '$1$2[REDACTED]'
-      - replace:
-          expression: '[A-Za-z0-9+/]{60,}={0,2}'
-          replace: '[REDACTED_LONG_B64]'
+    pipeline_stages: *redact_secrets
     static_configs:
       - targets:
           - localhost
