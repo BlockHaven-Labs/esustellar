@@ -60,10 +60,11 @@ variable "nat_gateway_count" {
   validation {
     condition = var.nat_gateway_count == null || (
       var.nat_gateway_count >= 1 &&
-      var.nat_gateway_count == floor(var.nat_gateway_count) &&
-      var.nat_gateway_count <= length(var.availability_zones)
+      var.nat_gateway_count == floor(var.nat_gateway_count)
     )
-    error_message = "nat_gateway_count must be a whole number between 1 and the number of availability zones."
+    # The upper bound is a precondition in main.tf: Terraform 1.6 does not allow
+    # a variable validation to reference another variable.
+    error_message = "nat_gateway_count must be a whole number of at least 1."
   }
 }
 
