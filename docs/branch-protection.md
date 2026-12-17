@@ -110,7 +110,7 @@ After configuration, verify the rules are working:
 - For production repositories, enable "Do not allow bypassing the above settings"
 
 ### Code owner reviews
-- Create a `CODEOWNERS` file in the repository root to require specific reviewers for certain files
+- `.github/CODEOWNERS` lists the owners for infrastructure paths. It only requests a review until the `main` protection rule has "Require review from Code Owners" enabled
 - See [GitHub CODEOWNERS documentation](https://docs.github.com/en/repositories/managing-who-can-contribute-to-a-repository-with-code-owners) for syntax
 
 ## References
