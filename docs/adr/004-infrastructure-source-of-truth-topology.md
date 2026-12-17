@@ -69,11 +69,13 @@ real drift (see `docs/runbooks/dual-manifest-tree-incident.md`).
 ### Neutral
 
 - No resources are deleted or moved by this ADR.
-- ADR 003 remains the decision record for choosing Kubernetes; this ADR records
-  the directory topology only.
+- [ADR 003 — deployment target](./003-kubernetes-deployment-target.md) remains
+  the decision record for choosing Kubernetes; this ADR records the directory
+  topology only.
 
 ## References
 
+- [ADR 003 — Kubernetes as the production deployment target](./003-kubernetes-deployment-target.md)
 - [ADR 003 — Kubernetes infrastructure structure](./003-kubernetes-infrastructure-structure.md)
 - [infra/README.md — canonical sources and apply order](../../infra/README.md)
 - [Dual manifest-tree incident runbook](../runbooks/dual-manifest-tree-incident.md)

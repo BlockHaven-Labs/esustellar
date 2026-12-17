@@ -20,7 +20,7 @@ and their setup; they are not restated here so they cannot drift.
 
 ### Required reviewers by path (CODEOWNERS)
 
-`.github/CODEOWNERS` narrows "at least 1 approval" to an owner with infra
+`.github/CODEOWNERS` narrows the required approval to an owner with infra
 context for every path that changes running infrastructure: `infra/`, `k8s/`,
 `monitoring/`, `environments/`, `.github/workflows/`, `infracost.yml`,
 `Dockerfile` and `docker-compose.yml`. CODEOWNERS only *requests* a review —
@@ -28,7 +28,8 @@ to enforce it, enable **Require review from Code Owners** on the `main` branch
 protection rule (see `docs/branch-protection.md`).
 
 When you touch any of those paths, expect an infra-knowledgeable reviewer to be
-requested automatically; do not treat a generic "1 approval" as sufficient.
+requested automatically; an approval from a reviewer without infra context
+does not satisfy that requirement.
 
 ## Principles
 
