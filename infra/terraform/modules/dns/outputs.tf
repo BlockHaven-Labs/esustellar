@@ -16,6 +16,11 @@ output "apex_fqdn" {
   value       = var.create_apex_record ? local.apex_name : ""
 }
 
+output "wildcard_fqdn" {
+  description = "Wildcard host (*.<apex>) managed when create_wildcard_record is enabled; empty otherwise."
+  value       = var.create_wildcard_record ? "*.${local.apex_name}" : ""
+}
+
 output "failover_enabled" {
   description = "Whether this environment is serving a Route53 failover group. When false the plain A/AAAA alias records are authoritative."
   value       = local.failover_enabled
