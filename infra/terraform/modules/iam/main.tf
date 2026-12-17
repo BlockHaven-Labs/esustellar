@@ -168,11 +168,19 @@ resource "aws_iam_role" "cicd" {
 }
 
 data "aws_iam_policy_document" "cicd_permissions" {
+  # GetAuthorizationToken has no resource-level permissions, so scoping it to a
+  # repository ARN would break `docker login`.
+  statement {
+    sid       = "ECRLogin"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
   statement {
     sid    = "ECRAccess"
     effect = "Allow"
     actions = [
-      "ecr:GetAuthorizationToken",
       "ecr:BatchCheckLayerAvailability",
       "ecr:GetDownloadUrlForLayer",
       "ecr:BatchGetImage",
@@ -181,7 +189,7 @@ data "aws_iam_policy_document" "cicd_permissions" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
     ]
-    resources = var.ecr_repository_arn != "" ? [var.ecr_repository_arn] : ["*"]
+    resources = [var.ecr_repository_arn]
   }
 
   statement {

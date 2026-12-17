@@ -1,6 +1,8 @@
 # #552: ECR module — container registry with lifecycle policies,
 # vulnerability scanning, and cross-account pull permissions.
 
+# No Terraform root instantiates this module yet, and the manifests pull the web
+# image from blockhaven/esustellar-web, not from these repositories.
 locals {
   name_prefix = "${var.project_name}-${var.environment}"
   repos       = ["savings", "registry", "esustellar-web", "balance-exporter"]

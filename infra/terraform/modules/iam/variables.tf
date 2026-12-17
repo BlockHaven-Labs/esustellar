@@ -17,7 +17,11 @@ variable "s3_bucket_arn" {
 variable "ecr_repository_arn" {
   description = "ARN of the ECR repository for container images"
   type        = string
-  default     = ""
+
+  validation {
+    condition     = can(regex("^arn:aws[a-zA-Z-]*:ecr:", var.ecr_repository_arn))
+    error_message = "ecr_repository_arn must be a full ECR repository ARN; wildcards are not allowed."
+  }
 }
 
 # #991: required so the ECS task role can never be granted kms:Decrypt on "*".
