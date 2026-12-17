@@ -100,10 +100,12 @@ jobs:
       - name: Post cost estimate as PR comment
         if: github.event_name == 'pull_request'
         uses: actions/github-script@v7
+        env:
+          REPORT: ${{ steps.k8s_cost.outputs.report }}
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const report = `${{ steps.k8s_cost.outputs.report }}`;
+            const report = process.env.REPORT;
             const marker = '<!-- k8s-workload-cost-estimate -->';
             const body = `${marker}\n${report}`;
 
