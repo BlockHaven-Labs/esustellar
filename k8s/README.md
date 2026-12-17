@@ -2,8 +2,9 @@
 
 > **Do not add or edit resources here.** The canonical Kubernetes tree is
 > `infra/k8s/` (Kustomize `base/` + `overlays/{mainnet,staging,testnet}`), as
-> recorded in `infra/README.md` and `docs/adr/003-kubernetes-infrastructure-structure.md`.
-> Per ADR 003, nothing here is deleted until the gaps below are closed.
+> recorded in `infra/README.md`, `docs/adr/005-kubernetes-infrastructure-structure.md` and
+> `docs/adr/004-infrastructure-source-of-truth-topology.md`.
+> Per ADR 005, nothing here is deleted until the gaps below are closed.
 
 If manifests from both trees were already applied to a cluster, follow the
 [dual manifest tree incident runbook](../docs/runbooks/dual-manifest-tree-incident.md).
