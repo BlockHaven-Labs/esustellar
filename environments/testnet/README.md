@@ -139,20 +139,16 @@ writes the contract IDs, the second only checks them.
 removed in favour of `infra/k8s/overlays/testnet/`, which is the canonical,
 maintained configuration and is referenced by CI and the infrastructure docs.
 
-Authoritative testnet Kubernetes resources are rendered from
-`infra/k8s/base/*` by `infra/k8s/overlays/testnet/kustomization.yaml`
-(namespace `esustellar-testnet`). The flat files under `k8s/config/` are
-placeholder templates retained by the deprecated tree; see `k8s/README.md`.
-Do not edit or apply them as the live testnet config.
+Authoritative testnet Kubernetes resources are in `infra/k8s/base/`, assembled
+by `infra/k8s/overlays/testnet/kustomization.yaml`. The top-level `k8s/` tree is
+deprecated (see `k8s/README.md`).
 
 ## Post-Deployment
 
 After deploying contracts:
 
 1. **Verify Deployment**: Check `deployment-info.json` for contract IDs
-2. **Update Environment Config**: Use the repository render/sync tooling for
-   the canonical `infra/k8s/overlays/testnet` configuration; never commit live
-   IDs into the legacy `k8s/config/testnet-configmap.yaml` template
+2. **Update configuration**: set the deployed contract IDs for the testnet overlay (see `infra/k8s/README.md`)
 3. **Test Contracts**: Use Stellar explorers to verify contract deployment
 4. **Monitor Logs**: Check application logs for any connection issues
 
