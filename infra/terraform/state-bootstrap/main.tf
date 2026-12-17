@@ -12,6 +12,13 @@
 # the downstream roots; the alignment check scans every *.tf directory.
 terraform {
   required_version = "~> 1.6.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "= 5.65.0"
+    }
+  }
 }
 
 provider "aws" {
