@@ -12,10 +12,13 @@ behind that number.
 
 ## Index
 
+Two ADRs share the number 003. Both filenames are linked from elsewhere, so
+neither is renumbered; cite them by filename. The next new ADR is 005.
+
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
 | [001](./001-contract-split.md) | Split savings and registry into two contracts | Accepted | 2025-06-01 |
 | [002](./002-mvp-scope.md) | MVP scope: no escrow, no dispute resolution | Accepted | 2025-06-15 |
 | [003](./003-kubernetes-deployment-target.md) | Kubernetes as the deployment target | Accepted | n/a |
-| [003](./003-kubernetes-infrastructure-structure.md) | Kubernetes infrastructure structure | Accepted | 2026-09-26 |
 | [004](./004-infrastructure-source-of-truth-topology.md) | Infrastructure source-of-truth topology (3 manifest trees / 4 Terraform roots) | Accepted | 2026-11-18 |
+| [005](./005-kubernetes-infrastructure-structure.md) | Kubernetes infrastructure structure | Accepted | 2026-09-26 |

@@ -30,8 +30,12 @@ infra/terraform/
 Both this root and `infra/testnet/` instantiate `modules/vpc` and
 `modules/storage` directly. This keeps the network and encrypted bucket
 definitions shared while each root uses its own state and environment values.
-Both VPC instances pass two AZs and one NAT gateway to preserve the existing
-network shape.
+Both VPC instances use two AZs. The shared module defaults to one NAT gateway
+per AZ so an AZ outage cannot cut off all private outbound traffic; testnet
+explicitly sets `nat_gateway_count = 1` as a documented cost tradeoff (#1545).
+VPC flow logs are created by default (`enable_flow_logs = true`) into a
+30-day-retention CloudWatch log group scoped to the module's own IAM role
+(#1546).
 
 The `moved.tf` files map existing inline storage and VPC resources to their
 module addresses, so applying this refactor to existing state does not
@@ -193,17 +197,30 @@ pick up a different variable file or generate a new, unreviewed plan. Generic
 | `project_name` | Project name prefix | `esustellar` |
 | `enable_logging` | Enable audit logging | `true` |
 | `allowed_ingress_cidrs` | Allowed inbound CIDR blocks | `["0.0.0.0/0"]` |
+| `nat_gateway_count` | NAT gateways; `null` means one per AZ, `1` is the documented single-NAT cost tradeoff | `null` (per AZ) |
 
 ## Modules
 
 | Module | Purpose |
 |---|---|
 | `modules/vpc` | Network foundation |
-| `modules/iam` | Least-privilege roles for ECS tasks and CI/CD |
+| `modules/iam` | Least-privilege roles for ECS tasks, CI/CD, `event-indexer`, and `balance-exporter` |
 | `modules/ecr` | ECR repositories named for savings, registry, web, and balance-exporter |
 | `modules/cdn` | CloudFront distribution |
-| `modules/dns` | Route 53 records |
+| `modules/dns` | Route 53 records (environment subdomain, opt-in apex and wildcard aliases) |
 | `modules/ssl` | ACM certificates |
+
+There is deliberately no `modules/rds`: database endpoints are an external
+provisioning exception documented in
+[infra/docs/database-provisioning.md](../docs/database-provisioning.md).
+`modules/iam` gives `event_indexer` and `balance_exporter` their own roles and
+exports `event_indexer_role_arn` / `balance_exporter_role_arn`; neither shares
+the legacy `ecs_task` policy. `modules/ecr` defaults `image_tag_mutability` to
+`IMMUTABLE` (and rejects `MUTABLE` in mainnet/production/staging) and enforces
+`scan_on_push = true` in every environment. `modules/dns` sets
+`create_apex_record = true` for the apex host (mainnet) and offers an opt-in
+`create_wildcard_record` for `*.<apex>`; neither is enabled silently because
+the Ingress and certificate must cover the host first.
 
 The ECR module defines repository resources only; no current Terraform root
 instantiates it, and it does not build or publish images. The Kubernetes web

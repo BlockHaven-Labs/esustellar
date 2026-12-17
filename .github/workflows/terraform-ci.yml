@@ -2,7 +2,12 @@
 name: Terraform CI
 on:
   pull_request:
-    paths: ["infra/terraform/**", "infra/testnet/**", "environments/**/*.tf"]
+    paths:
+      - "infra/terraform/**"
+      - "infra/testnet/**"
+      - "environments/**/*.tf"
+      - "environments/**/*.tfvars"
+      - ".github/workflows/terraform-ci.yml"
 permissions:
   contents: read
 jobs:
@@ -18,7 +23,11 @@ jobs:
         working-directory: ${{ matrix.root }}
     steps:
       - uses: actions/checkout@v7
+      # Every root pins required_version "~> 1.6.0"; without this the action
+      # installs the latest CLI and `init` fails.
       - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.6
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false
       - run: terraform validate

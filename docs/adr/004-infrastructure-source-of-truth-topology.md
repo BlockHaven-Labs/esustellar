@@ -22,7 +22,7 @@ The repository accumulated several parallel infrastructure trees:
     (`environments/testnet/` is a contract-deployment workspace and has no
     `*.tf` files.)
 
-ADR 003 already decides that `infra/k8s/` is canonical for reusable Kubernetes
+ADR 005 already decides that `infra/k8s/` is canonical for reusable Kubernetes
 infrastructure, but it describes only the two trees that exist today and says
 nothing about the Terraform roots. Contributors still have to infer the full
 topology from `infra/README.md`. Applying two trees to one cluster has caused
@@ -45,6 +45,13 @@ real drift (see `docs/runbooks/dual-manifest-tree-incident.md`).
 4. Deprecation of a tree is a separate, explicit change with a migration plan.
    Until then, conflicts are resolved in favour of the canonical column in
    `infra/README.md`, never by merging the trees.
+
+## Infrastructure cost impact
+
+None by itself: this ADR confirms existing state boundaries and does not add
+cloud resources. The separate roots can each incur their own idle resources;
+infracost estimates on Terraform PRs, and consolidating a root later should
+include a cost comparison before moving state.
 
 ## Consequences
 
@@ -69,11 +76,13 @@ real drift (see `docs/runbooks/dual-manifest-tree-incident.md`).
 ### Neutral
 
 - No resources are deleted or moved by this ADR.
-- ADR 003 remains the decision record for choosing Kubernetes; this ADR records
-  the directory topology only.
+- [ADR 003 — deployment target](./003-kubernetes-deployment-target.md) remains
+  the decision record for choosing Kubernetes; this ADR records the directory
+  topology only.
 
 ## References
 
+- [ADR 003 — Kubernetes as the production deployment target](./003-kubernetes-deployment-target.md)
 - [ADR 003 — Kubernetes infrastructure structure](./003-kubernetes-infrastructure-structure.md)
 - [infra/README.md — canonical sources and apply order](../../infra/README.md)
 - [Dual manifest-tree incident runbook](../runbooks/dual-manifest-tree-incident.md)

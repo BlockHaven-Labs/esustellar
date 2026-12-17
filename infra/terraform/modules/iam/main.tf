@@ -272,6 +272,32 @@ resource "aws_iam_role_policy" "cicd_permissions" {
 # explicitly opts into IRSA; keeping them defined does not grant access by
 # itself.
 
+data "aws_iam_policy_document" "event_indexer_permissions" {
+  statement {
+    sid    = "S3ReadWrite"
+    effect = "Allow"
+    actions = [
+      "s3:GetObject",
+      "s3:PutObject",
+      "s3:ListBucket",
+    ]
+    resources = [
+      var.s3_bucket_arn,
+      "${var.s3_bucket_arn}/*",
+    ]
+  }
+
+  statement {
+    sid    = "KMSDecryptEncrypt"
+    effect = "Allow"
+    actions = [
+      "kms:Decrypt",
+      "kms:GenerateDataKey",
+    ]
+    resources = [var.kms_key_arn]
+  }
+}
+
 resource "aws_iam_role" "event_indexer" {
   name               = "${local.name_prefix}-event-indexer"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
@@ -280,7 +306,7 @@ resource "aws_iam_role" "event_indexer" {
 resource "aws_iam_role_policy" "event_indexer_permissions" {
   name   = "${local.name_prefix}-event-indexer-permissions"
   role   = aws_iam_role.event_indexer.id
-  policy = data.aws_iam_policy_document.task_permissions.json
+  policy = data.aws_iam_policy_document.event_indexer_permissions.json
 }
 
 resource "aws_iam_role" "balance_exporter" {

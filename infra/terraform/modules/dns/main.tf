@@ -126,6 +126,39 @@ resource "aws_route53_record" "apex_aaaa" {
   }
 }
 
+# --- Optional wildcard records (#1547) ---
+# Opt-in for environments whose certificate and Ingress rules cover
+# subdomains of the apex (e.g. www.<apex>). Wildcards never replace the
+# explicit environment subdomain record above.
+
+resource "aws_route53_record" "wildcard_a" {
+  count = var.create_wildcard_record ? 1 : 0
+
+  zone_id = var.route53_zone_id
+  name    = "*.${local.apex_name}"
+  type    = "A"
+
+  alias {
+    name                   = var.alb_dns_name
+    zone_id                = var.alb_zone_id
+    evaluate_target_health = true
+  }
+}
+
+resource "aws_route53_record" "wildcard_aaaa" {
+  count = var.create_wildcard_record ? 1 : 0
+
+  zone_id = var.route53_zone_id
+  name    = "*.${local.apex_name}"
+  type    = "AAAA"
+
+  alias {
+    name                   = var.alb_dns_name
+    zone_id                = var.alb_zone_id
+    evaluate_target_health = true
+  }
+}
+
 # --- Primary: the ALB (failover enabled) ---
 
 resource "aws_route53_record" "primary_a" {
