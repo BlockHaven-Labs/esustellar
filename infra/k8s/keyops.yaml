@@ -118,21 +118,21 @@ spec:
   policyTypes:
     - Egress
   egress:
+    # One rule, so the port and the address limits both apply.
     - ports:
         - port: 443
           protocol: TCP
-    - to:
+      to:
         - ipBlock:
             cidr: 0.0.0.0/0
-            # RFC1918 private space, link-local (includes 169.254.169.254),
-            # CGNAT range and IPv4-mapped IPv6.
+            # RFC1918 private space, link-local (includes 169.254.169.254)
+            # and the CGNAT range.
             except:
               - 10.0.0.0/8
               - 172.16.0.0/12
               - 192.168.0.0/16
               - 169.254.0.0/16
               - 100.64.0.0/10
-              - ::1/128
 ---
 # The rotation pod has no need to talk to the monitoring namespace, and
 # Prometheus/Grafana have no reason to scrape it — it runs for a few seconds

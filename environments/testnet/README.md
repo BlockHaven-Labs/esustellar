@@ -30,21 +30,39 @@ environments/testnet/
 
 ## Prerequisites
 
+The same required basics as the [staging workspace README](../staging/README.md),
+plus the testnet-specific tools:
+
 - Docker & Docker Compose
 - Stellar CLI (`cargo install stellar-cli --features opt`)
 - Node.js 20+
 - kubectl (for Kubernetes deployment via `infra/k8s/overlays/testnet/`)
+- Terraform >= 1.6 and backend access only when provisioning shared AWS
+  resources in `infra/testnet/`; this README's contract workflow does not need
+  Terraform
 - Access to Stellar Testnet
+
+## Setup steps
+
+1. Copy and fill the secrets template as shown under "Quick Start" below.
+2. Deploy/register the contracts with `scripts/deploy.sh` (or use an existing
+   deployment recorded in `deployment-info.json`).
+3. Run the local stack with Docker Compose, or deploy the canonical overlay
+   `infra/k8s/overlays/testnet/` to the cluster.
+4. Verify contract IDs in the rendered environment/ConfigMap before exposing
+   the app; do not apply the legacy `k8s/config/*` templates directly.
 
 ## Quick Start
 
 ### 1. Setup Configuration
 
 ```bash
-# Copy secrets template and fill in values
+# Docker Compose reads one file per secret; config/secrets.example lists them
 cd environments/testnet/config
-cp secrets.example secrets/
-# Edit secrets/ files with actual values
+mkdir -p secrets
+printf '%s' '<stellar seed>' > secrets/stellar_seed.txt
+printf '%s' 'https://soroban-testnet.stellar.org' > secrets/soroban_rpc_url.txt
+printf '%s' 'Test SDF Network ; September 2015' > secrets/stellar_network_passphrase.txt
 ```
 
 ### 2. Deploy Contracts
@@ -110,6 +128,10 @@ The `scripts/deploy.sh` script handles the complete contract deployment process:
 4. **Deploy Savings**: Deploys the savings contract
 5. **Update Environment**: Updates frontend `.env.local` with contract IDs
 6. **Save Metadata**: Records deployment information
+7. **Validate**: Runs `infra/scripts/deploy/validate-env.sh` on the updated `.env.local`
+
+`deploy.sh` and `validate-env.sh` are one deployment path: the first deploys and
+writes the contract IDs, the second only checks them.
 
 ## Kubernetes Deployment
 
@@ -184,10 +206,10 @@ kubectl delete namespace esustellar-testnet
 
 ## Related Documentation
 
-- [Main Deployment Guide](../../../docs/deployment.md)
-- [Infrastructure Overview](../../../docs/architecture.md)
-- [Environment Variables](../../../docs/env-vars.md)
-- [Docker Secrets](../../../docs/docker-secrets.md)
+- [Main Deployment Guide](../../docs/deployment.md)
+- [Infrastructure Overview](../../docs/architecture.md)
+- [Environment Variables](../../docs/env-vars.md)
+- [Docker Secrets](../../docs/docker-secrets.md)
 
 ## Docker Compose scope
 

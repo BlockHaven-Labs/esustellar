@@ -6,17 +6,21 @@ subset required by committed GitHub Actions workflows, and
 [`infra/secrets/templates/.env.example`](templates/.env.example) is the
 annotated local-development template.
 
-## The two `.env.example` files
+## The three example secrets files
 
-There are two example environment files, for different purposes. They are not meant to be identical.
+There are three example secrets/environment files for different purposes. They
+are not meant to be identical, and none is a production secret store.
 
 | File | Purpose | Contains |
 |---|---|---|
 | [`.env.example`](../../.env.example) (repo root) | Running the web app and contracts locally | Application settings |
 | [`infra/secrets/templates/.env.example`](templates/.env.example) | Infra and deployment: Stellar deployer keys, monitoring, image registry, contract IDs | Everything the infra tooling needs, annotated |
+| [`environments/testnet/config/secrets.example`](../../environments/testnet/config/secrets.example) | Testnet Docker Compose sandbox overrides | Values copied into separate files under `environments/testnet/config/secrets/` (seed, RPC URL, passphrase) |
 
 The infra template is the superset: every root variable must also appear in it, except the
-variables below that only the application reads. The
+variables below that only the application reads. The testnet file is not a
+dotenv file and is intentionally outside that sync check; it is for the
+file-based Docker Compose secrets only. The
 [Env Example Sync](../../.github/workflows/env-example-sync.yml) workflow
 (`infra/scripts/check-env-example-sync.py`) fails a PR that adds a root variable without
 either adding it to the template or listing it here.
@@ -135,11 +139,6 @@ migrated.
 | `DEPLOYER_SECRET_KEY` | `STELLAR_DEPLOYER_SECRET_KEY` | `templates/.env.example` |
 | `GHCR_TOKEN` | `GHCR_PAT` | earlier revisions of `infra/docs/secrets.md` |
 | `SLACK_WEBHOOK_URL` | `ALERTMANAGER_SLACK_WEBHOOK_URL` | `templates/.env.example`; Kubernetes Secret key is `slack-webhook-url` |
-
-`infra/testnet/main.tf` also hardcodes the network passphrase as
-`Test Suggested Ledger ; October 2022`, which is not a real Stellar passphrase;
-the correct testnet value is `Test SDF Network ; September 2015`. Tracked
-separately — it is a code bug, not a documentation one.
 
 ## Local Development
 

@@ -74,3 +74,12 @@ variable "apex_domain_name" {
   type        = string
   default     = ""
 }
+
+# #1547: the Ingress may serve more than the apex itself (for example www).
+# Wildcard records are opt-in because not every environment owns a wildcard
+# certificate or wants hostnames such as preview.<apex> resolved publicly.
+variable "create_wildcard_record" {
+  description = "Also create A/AAAA alias records for *.<apex>. Uses apex_domain_name when set, otherwise domain_name. Requires the TLS certificate and Ingress rules to cover the wildcard host."
+  type        = bool
+  default     = false
+}

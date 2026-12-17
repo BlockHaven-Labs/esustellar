@@ -113,6 +113,13 @@ echo -e "${YELLOW}📝 Step 5: Syncing contract IDs...${NC}"
 bash "$ROOT_DIR/scripts/sync-contract-ids.sh" "$DEPLOYMENT_INFO"
 
 echo ""
+echo -e "${YELLOW}📝 Step 6: Validating environment...${NC}"
+# The contracts are already deployed here, so a failed check only warns.
+if ! bash "$ROOT_DIR/infra/scripts/deploy/validate-env.sh" "$ENV_FILE"; then
+  echo -e "${YELLOW}⚠️  Environment check failed; review $ENV_FILE before starting the app.${NC}"
+fi
+
+echo ""
 echo -e "${GREEN}🎉 Testnet deployment complete!${NC}"
 echo ""
 echo "📋 Contract IDs:"

@@ -64,6 +64,7 @@ updates:
     directories:
       - "/infra/terraform"
       - "/infra/testnet"
+      - "/infra/terraform/state-bootstrap"
       - "/environments/staging"
     schedule:
       interval: "weekly"
@@ -76,6 +77,9 @@ updates:
     directories:
       - "/monitoring/balance-exporter"
       - "/packages/event-indexer"
+      - "/apps/web"
+      - "/contracts"
+      - "/nginx"
     schedule:
       interval: "monthly"
     labels:

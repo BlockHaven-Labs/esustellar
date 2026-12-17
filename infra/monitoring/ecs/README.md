@@ -8,9 +8,11 @@ Per `infra/README.md` and `docs/adr/003-kubernetes-deployment-target.md`:
 path, the one the `ecs_execution` and `ecs_task` IAM roles in
 `infra/terraform/modules/iam/` were built for.
 
-Nothing in this repository runs on ECS today. There is no committed task
-definition, no service, and no Terraform root that instantiates ECS resources.
-The IAM roles exist; the workload does not. That gap is exactly what made this
+Production does not run on ECS. The one ECS workload defined in this repository
+is the testnet web service in `infra/testnet/main.tf` (cluster, Fargate task
+definition and service), which already enables Container Insights. Whether it
+is currently applied cannot be told from the repository. The IAM module roles
+are not instantiated by any root. That gap is exactly what made this
 audit ambiguous, and it is the evidence cited by #1128 for declaring ECS legacy.
 
 ## What ECS-level observability would require

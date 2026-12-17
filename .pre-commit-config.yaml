@@ -19,7 +19,6 @@ repos:
       - id: detect-secrets
         name: detect-secrets (SoroTask Security Gateway)
         description: "Scans staged files for high-entropy tokens and private keys"
-        args: ['--baseline', '.secrets.baseline']
         exclude: '(^Cargo\.lock$|^package-lock\.json$|^apps/docs-site/)'
 
   # #1285: the majority of infra changes are YAML (k8s overlays, monitoring
