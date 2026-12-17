@@ -141,6 +141,38 @@ jobs:
           mapfile -t files < manifests.txt
           kubeconform -ignore-missing-schemas -summary "${files[@]}"
 
+  monitoring-netpol:
+    name: Verify monitoring NetworkPolicy matches Prometheus scrape
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check namespace, selector and scrape port mapping
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          netpol = Path("infra/k8s/network-policies.yaml").read_text(encoding="utf-8")
+          prom = Path("infra/monitoring/prometheus/prometheus-deployment.yaml").read_text(encoding="utf-8")
+          policy = netpol.split("name: allow-monitoring", 1)[1].split("---", 1)[0]
+
+          checks = {
+              "allow-monitoring targets esustellar-web": "app: esustellar-web" in policy,
+              "allow-monitoring trusts esustellar-monitoring": "kubernetes.io/metadata.name: esustellar-monitoring" in policy,
+              "allow-monitoring permits port 9464": re.search(r"port:\\s*9464", policy) is not None,
+              "Prometheus scrapes the esustellar namespace": re.search(
+                  r"job_name:\\s*'esustellar-web'[\\s\\S]*?names:\\s*\\n\\s*- esustellar\\b", prom
+              ) is not None,
+              "Prometheus rewrites the target port to 9464": "replacement: $1:9464" in prom,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          for name, ok in checks.items():
+              print(f"{'PASS' if ok else 'FAIL'}: {name}")
+          if failed:
+              sys.exit(f"Monitoring scrape mapping is out of sync: {', '.join(failed)}")
+          PY
+
   terraform:
     name: fmt + validate (${{ matrix.root }})
     needs: discover

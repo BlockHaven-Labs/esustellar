@@ -67,7 +67,13 @@ different namespaces. Treat both as the same incident.
    announce the freeze in the deployment channel.
 2. Take a backup of the live state before changing anything:
    `kubectl -n <namespace> get all,cm,secret -o yaml > /tmp/pre-convergence.yaml`.
-3. Scale down or delete the duplicate Deployment from the abandoned tree:
+3. Scale down or delete the duplicate Deployment from the abandoned tree.
+
+   **Only when it is in a different namespace.** If both trees applied into the
+   same namespace there is one `esustellar-web` object, not two: deleting it
+   takes the site down. Skip to step 4, which overwrites it, and check that the
+   HorizontalPodAutoscaler also matches the overlay (`k8s/web/hpa.yaml` can
+   overwrite it).
 
    ```bash
    kubectl -n <legacy-namespace> scale deploy/esustellar-web --replicas=0

@@ -76,6 +76,7 @@ spec:
               kubernetes.io/metadata.name: esustellar-monitoring
       ports:
         - port: 9464
+          protocol: TCP
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

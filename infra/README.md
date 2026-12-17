@@ -70,7 +70,9 @@ so the duplicate can be removed.
   are legacy references pending consolidation; they do not change the
   `infra/monitoring/` configuration source of truth.
 - `environments/` contains early standalone Terraform and sandbox scaffolding.
-  Its Terraform roots are not wired into CI; use `infra/terraform/` for shared
+  `environments/staging/` is checked by the Terraform CI workflows but is not
+  part of the shared AWS stack; `environments/testnet/` is still the place for
+  contract deployment and local Compose. Use `infra/terraform/` for shared
   infrastructure and `infra/testnet/` for the testnet-specific Terraform root.
 
 ## Directory Layout
@@ -89,7 +91,7 @@ infra/
 └── testnet/           ← canonical testnet-specific Terraform root
 
 docs/                  ← repo-wide docs (deployment.md, logging.md, on-call.md, ...)
-environments/          ← DEPRECATED per-env scaffolding (see table above)
+environments/          ← per-env scaffolding; testnet = contract deploy + local Compose
 k8s/                   ← DEPRECATED flat manifests (see table above)
 monitoring/            ← DEPRECATED legacy configs (see table above)
 .github/workflows/     ← CI: web/contracts/mobile checks, Kustomize validation,
@@ -99,7 +101,8 @@ monitoring/            ← DEPRECATED legacy configs (see table above)
 ## `infra/testnet/` vs `environments/testnet/`
 
 - `infra/testnet/` is the **Terraform root** for testnet cloud
-  infrastructure; it wraps the shared module in `infra/terraform/`.
+  infrastructure; it composes the `storage` and `vpc` modules from
+  `infra/terraform/modules/` with testnet settings and has its own state.
 - `environments/testnet/` is the **contract-deployment and local Docker
   Compose workspace** (`scripts/deploy.sh`, `docker-compose.yml`).
 - Changing cloud resources: edit `infra/testnet/`. Deploying contracts or

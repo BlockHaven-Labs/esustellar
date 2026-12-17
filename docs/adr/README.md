@@ -12,6 +12,9 @@ behind that number.
 
 ## Index
 
+Two ADRs share the number 003. Both filenames are linked from elsewhere, so
+neither is renumbered; cite them by filename. The next new ADR is 005.
+
 | ADR | Title | Status | Date |
 |-----|-------|--------|------|
 | [001](./001-contract-split.md) | Split savings and registry into two contracts | Accepted | 2025-06-01 |

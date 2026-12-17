@@ -11,12 +11,9 @@ The infra folder includes:
 
 ## Branch Protections
 
-The `main` branch is protected with enforced rules:
-- **Required status checks**: Docker CI and E2E Status Gate must pass
-- **PR reviews**: At least 1 approval required
-- **Force pushes**: Disallowed
-
-See `docs/branch-protection.md` for detailed configuration and setup instructions.
+The `main` branch is protected. `docs/branch-protection.md` is the single source
+of truth for the rules (required status checks, review count, force-push policy)
+and their setup; they are not restated here so they cannot drift.
 
 ## Principles
 
