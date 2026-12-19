@@ -58,7 +58,7 @@ destroy:
 # ENV selects which environment's remote state (and backend/*.hcl) to check.
 drift-check:
 	terraform init -input=false -backend=true -reconfigure -backend-config=backend/$(ENV).hcl
-	terraform plan -detailed-exitcode -input=false -no-color || (code=$$?; \
+	terraform plan -detailed-exitcode -input=false -no-color -var-file=../../environments/$(ENV).tfvars || (code=$$?; \
 		if [ $$code -eq 2 ]; then echo "DRIFT DETECTED ($(ENV))"; exit 1; fi; \
 		exit $$code)
 
