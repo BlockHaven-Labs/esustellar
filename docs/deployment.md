@@ -158,6 +158,7 @@ IMAGE_TAG="$(git rev-parse --short HEAD)"
 
 # Pin the just-published immutable image in the environment overlay.
 infra/scripts/deploy/set-image-tag.sh "$ENVIRONMENT" "$IMAGE_TAG"
+infra/scripts/deploy/set-image-tag.sh --check "$ENVIRONMENT"
 
 # Apply the overlay and wait until the new image is ready.
 kubectl apply -k "infra/k8s/overlays/${ENVIRONMENT}"
