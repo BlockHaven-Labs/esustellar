@@ -5,7 +5,7 @@ Two manifest trees exist:
 | Tree | Role |
 | ---- | ---- |
 | `infra/k8s/base` + `infra/k8s/overlays/{mainnet,staging,testnet}` | Kustomize-based, authoritative for the web app. CI renders each overlay and checks Service selectors against Deployment labels (`k8s-overlay-validation.yml`). |
-| `k8s/{namespaces,deployments,config,web,monitoring}` | Flat per-environment manifests (namespaces, config maps, placeholder secrets, monitoring). |
+| `k8s/{namespaces,deployments,config,web,monitoring}` | Flat per-environment manifests (namespaces, config maps, externally provisioned runtime Secrets, monitoring). |
 
 ## Web image repository (#1288)
 
