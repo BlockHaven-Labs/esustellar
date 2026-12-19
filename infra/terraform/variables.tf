@@ -26,10 +26,17 @@ variable "enable_logging" {
   default     = true
 }
 
+# #1647: no default. Whether the ALB is open to the whole internet is a decision
+# each environment makes in environments/<env>.tfvars, not something a bare
+# `terraform apply` should inherit. A run without the var-file fails at plan time.
 variable "allowed_ingress_cidrs" {
-  description = "List of CIDR blocks allowed to access public resources"
+  description = "List of CIDR blocks allowed to access public resources. No default: set it explicitly in environments/<env>.tfvars (0.0.0.0/0 means open to the internet)."
   type        = list(string)
-  default     = ["0.0.0.0/0"]
+
+  validation {
+    condition     = length(var.allowed_ingress_cidrs) > 0
+    error_message = "allowed_ingress_cidrs must contain at least one CIDR block."
+  }
 }
 
 # #1545: default to one NAT gateway per AZ (the VPC module's resilient default).
