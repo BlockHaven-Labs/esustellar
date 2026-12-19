@@ -17,9 +17,9 @@ Evidence was gathered by reading files. Nothing was rendered or applied to a clu
 
 ## #1476: `k8s/config/*-secret.yaml`
 
-- **Resolution:** All three are plain `Secret`s, but they are explicitly marked as placeholder-only. They hold just the non-sensitive `NODE_ENV` via `stringData`, and their header says real values must be sealed with kubeseal first. `environments/testnet/k8s/` no longer exists. Real secrets go through `infra/secrets/` and are checked by `.github/workflows/validate-sealed-secrets.yml`.
-- **Evidence:** `k8s/config/{mainnet,staging,testnet}-secret.yaml:1-4`
-- **Status:** Satisfied. No sensitive data is committed.
+- **Resolution:** The three legacy plain `Secret` placeholder manifests were removed. Their non-sensitive `NODE_ENV` values now live in the environment ConfigMaps; the legacy Deployments retain an optional reference for runtime Secrets provisioned outside the repository. `environments/testnet/k8s/` does not exist. The Secret Scanning workflow rejects committed values in raw Kubernetes `Secret` manifests.
+- **Evidence:** `k8s/config/*-configmap.yaml`, `k8s/deployments/*.yaml`, `infra/scripts/check-raw-secrets.py`
+- **Status:** Satisfied. No raw Kubernetes Secret values are committed; no actual SealedSecret values were available or fabricated.
 
 ## #1477: Service selector vs Deployment labels after overlays
 

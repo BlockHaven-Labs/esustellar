@@ -4,6 +4,10 @@ Only `testnet-configmap.yaml` contains live values: the three IDs come from
 `deployment-info.json` (`network: testnet`, deployed 2026-05-05). They must be
 re-checked after every contract redeploy.
 
+The environment ConfigMaps also carry the non-sensitive `NODE_ENV` setting.
+Raw Secret placeholder manifests are not committed; any sensitive values are
+provisioned out-of-band (or encrypted as SealedSecrets).
+
 `mainnet-configmap.yaml` and `staging-configmap.yaml` are **templates**. They
 carry `${...}` placeholders and the annotation
 `esustellar.io/config-template: "true"`. No mainnet or staging contract IDs are
