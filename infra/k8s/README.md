@@ -26,17 +26,18 @@ and is run by `.github/workflows/k8s-overlay-validation.yml`. See
 | ----------- | ----------------------- | ----------------- |
 | testnet | `esustellar-testnet` | `esustellar-testnet` |
 | staging | `esustellar-staging` | `esustellar-staging` |
-| mainnet | `esustellar-mainnet` | `esustellar` (differs; `infra/k8s/network-policies.yaml` also targets `esustellar`) |
+| mainnet | `esustellar` | `esustellar` |
 | monitoring | n/a | `esustellar-monitoring` |
 
-The mainnet mismatch is existing behaviour; changing a live namespace requires a
-planned migration, so it is documented rather than altered here.
+The legacy Namespace, Deployment, ConfigMap and Secret target the canonical
+mainnet namespace, `esustellar`. The overlay validation workflow checks namespace
+parity between both trees and the monitoring Kustomizations.
 
 ## Flat deployments vs base (#1231)
 
-`k8s/deployments/*.yaml` define resource requests/limits and readiness and
-liveness probes, matching the structure of `infra/k8s/base/deployment.yaml`.
-Keep resource values and probe paths in sync when editing either tree.
+`k8s/deployments/*.yaml` define the same resource requests/limits and complete
+readiness and liveness probes as `infra/k8s/base/deployment.yaml`. The overlay
+validator checks their parity; keep both trees aligned when editing either one.
 
 ## `environments/testnet/k8s` (#1233)
 
@@ -77,8 +78,9 @@ If the probe times out, check the namespace label
 `infra/k8s/base/deployment.yaml` uses `:latest` only as a placeholder, and the overlays
 default to the moving `mainnet-latest`, `staging-latest` and `testnet-latest` tags. A
 moving tag means a deploy runs whatever was pushed last, so a rollback or an audit cannot
-say which build was live. For a reproducible rollout, pin the image at deploy time to a
-release version, a git commit SHA or a digest:
+say which build was live. Never apply the default overlay unchanged. The manual deploy
+sequence pins the image before applying, using a release version, a git commit SHA or a
+digest:
 
 ```bash
 infra/scripts/deploy/set-image-tag.sh mainnet 1.4.2          # or a git SHA, or sha256:<digest>
@@ -87,6 +89,7 @@ infra/scripts/deploy/set-image-tag.sh --check mainnet        # exits 1 unless th
 
 The script rejects `latest` and `*-latest`, edits the overlay only in the working tree
 (do not commit the result), and `--check` renders the overlay so it can gate a deploy.
+Run `--check` after setting the tag and before `kubectl apply`.
 Record the tag or digest you deployed; `infra/scripts/rollback/rollback.sh` and the rollout
 history are only as precise as that value.
 ## Ingress hosts and TLS (#1471, #1472)

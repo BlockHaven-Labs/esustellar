@@ -13,12 +13,12 @@ Evidence was gathered by reading files. Nothing was rendered or applied to a clu
 
 | Environment | `k8s/namespaces/` (deprecated) | `infra/k8s/overlays/*/kustomization.yaml` (canonical) |
 |---|---|---|
-| mainnet | `esustellar-mainnet` | `esustellar` |
+| mainnet | `esustellar` | `esustellar` |
 | staging | `esustellar-staging` | `esustellar-staging` |
 | testnet | `esustellar-testnet` | `esustellar-testnet` |
 
-- **Resolution:** Staging and testnet match. **Mainnet differs:** the legacy tree uses `esustellar-mainnet`, while the canonical overlay, `infra/k8s/network-policies.yaml` and the monitoring policies all use `esustellar`. Because `k8s/README.md` marks `k8s/` as deprecated ("do not add or edit resources here"), the mainnet name to deploy and reference is **`esustellar`**. Applying `k8s/namespaces/mainnet.yaml` would create an unused namespace, so it must not be used for mainnet.
-- **Status:** The mismatch is documented. Remove it when ADR 003 retires `k8s/`.
+- **Resolution:** All three legacy Namespace manifests now match their canonical overlays. Mainnet Deployment, ConfigMap and Secret namespace fields also target `esustellar`; the monitoring Kustomizations target `esustellar-monitoring`.
+- **Status:** Satisfied. The overlay validation workflow checks namespace parity.
 
 ## #1480: `environments/testnet/k8s/`
 
