@@ -196,7 +196,7 @@ pick up a different variable file or generate a new, unreviewed plan. Generic
 | `environment` | Deployment environment (`testnet`, `staging`, `mainnet`) | *(required)* |
 | `project_name` | Project name prefix | `esustellar` |
 | `enable_logging` | Enable audit logging | `true` |
-| `allowed_ingress_cidrs` | Allowed inbound CIDR blocks | `["0.0.0.0/0"]` |
+| `allowed_ingress_cidrs` | Allowed inbound CIDR blocks; each `environments/<env>.tfvars` sets it explicitly | *(required)* |
 | `nat_gateway_count` | NAT gateways; `null` means one per AZ, `1` is the documented single-NAT cost tradeoff | `null` (per AZ) |
 
 ## Modules

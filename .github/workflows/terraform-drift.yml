@@ -84,7 +84,7 @@ jobs:
             echo "==> Drift check for ${environment} (${cfg})"
             terraform init -input=false -reconfigure -backend-config="${cfg}"
             set +e
-            terraform plan -detailed-exitcode -input=false -no-color -var="environment=${environment}"
+            terraform plan -detailed-exitcode -input=false -no-color -var-file="../../environments/${environment}.tfvars"
             code=$?
             set -e
             if [ "$code" -eq 2 ]; then echo "DRIFT DETECTED (${environment})"; exit 1; fi
