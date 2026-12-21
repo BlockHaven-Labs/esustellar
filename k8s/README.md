@@ -19,7 +19,7 @@ of these is migrated or confirmed unused in the live clusters:
 
 | Still only here | Details |
 |---|---|
-| `config/*-configmap.yaml`, `config/*-secret.yaml` | Define `esustellar-config` and `esustellar-secrets`. The `infra/k8s` base Deployment instead reads ConfigMap `esustellar-web-config` and Secret `esustellar-web-secrets`, which are **not defined anywhere in this repo**. Confirm which names exist in each cluster before consolidating. |
+| `config/*-configmap.yaml` | Define `esustellar-config`, including the non-sensitive `NODE_ENV` setting. The legacy Deployments can additionally consume an externally provisioned `esustellar-secrets` Secret when present; no raw Secret manifests or values are committed. The `infra/k8s` base Deployment instead reads ConfigMap `esustellar-web-config` and Secret `esustellar-web-secrets`, which are **not defined anywhere in this repo**. Confirm which names exist in each cluster before consolidating. |
 | `namespaces/*.yaml` | `infra/k8s` overlays set a `namespace:` but contain no `Namespace` resource. |
 | `monitoring/` | Only Kubernetes-deployable Loki and Promtail manifests. The balance-exporter manifest was moved to `infra/monitoring/prometheus/` in #1122. See `monitoring/README.md`. |
 

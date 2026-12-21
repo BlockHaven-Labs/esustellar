@@ -1,7 +1,7 @@
 import type React from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { ArrowRight, Shield, Users, TrendingUp } from "lucide-react"
+import { ArrowDown, ArrowRight, Shield, Users, TrendingUp } from "lucide-react"
 
 export function HeroSection() {
   return (
@@ -47,6 +47,13 @@ export function HeroSection() {
               >
                 <Link href="/groups">Browse Groups</Link>
               </Button>
+              <Link
+                href="#how-it-works"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+              >
+                How it works
+                <ArrowDown aria-hidden="true" className="h-4 w-4" />
+              </Link>
             </div>
           </div>
 

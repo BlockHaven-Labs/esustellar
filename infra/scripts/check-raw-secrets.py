@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
-"""#1468: Fail if a plain Kubernetes `Secret` manifest holds anything other
-than the non-sensitive placeholder keys allowed below.
+"""#1468: Fail if a plain Kubernetes `Secret` manifest commits any values.
 
-k8s/config/*-secret.yaml are plain `Secret` objects (not SealedSecrets) that
-carry placeholder defaults only. A real credential added there would be
-committed in the clear, so any `data` / `stringData` key outside ALLOWED_KEYS
-fails the check. SealedSecret manifests are ignored: they are encrypted.
+SealedSecret manifests are ignored: their values are encrypted for the
+controller. A Kubernetes `Secret` with `data` or `stringData` is rejected,
+including non-sensitive defaults; put those defaults in a ConfigMap instead.
 
 Values are never printed. No third-party dependencies: the manifests are
 scanned line by line, which is enough for the flat key/value shape used here.
@@ -15,8 +13,6 @@ import re
 import sys
 
 ROOTS = ("k8s", "infra/k8s", "infra/secrets", "environments")
-# Keys that are allowed to appear in a plain Secret because they are not sensitive.
-ALLOWED_KEYS = {"NODE_ENV"}
 SKIP_DIRS = {".git", "node_modules"}
 
 
@@ -47,8 +43,7 @@ def check(path):
                 continue
             if section and (match := re.match(r"^\s+([A-Za-z0-9_.\-]+):", line)):
                 key = match.group(1)
-                if key not in ALLOWED_KEYS:
-                    problems.append(f"{path}: Secret key `{key}` under `{section}` is not an allowed placeholder")
+                problems.append(f"{path}: raw Secret key `{key}` found under `{section}`")
     return problems
 
 
@@ -59,9 +54,9 @@ def main():
     for problem in problems:
         print(problem)
     if problems:
-        print("\nConvert real values to SealedSecrets (see infra/secrets/README.md); never commit them in a plain Secret.")
+        print("\nUse a SealedSecret for encrypted values or a ConfigMap for non-sensitive configuration.")
         return 1
-    print("OK: no plain Secret manifest holds values outside the placeholder allow-list.")
+    print("OK: no raw Kubernetes Secret values found.")
     return 0
 
 

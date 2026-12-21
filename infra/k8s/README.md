@@ -5,7 +5,7 @@ Two manifest trees exist:
 | Tree | Role |
 | ---- | ---- |
 | `infra/k8s/base` + `infra/k8s/overlays/{mainnet,staging,testnet}` | Kustomize-based, authoritative for the web app. CI renders each overlay and checks Service selectors against Deployment labels (`k8s-overlay-validation.yml`). |
-| `k8s/{namespaces,deployments,config,web,monitoring}` | Flat per-environment manifests (namespaces, config maps, placeholder secrets, monitoring). |
+| `k8s/{namespaces,deployments,config,web,monitoring}` | Flat per-environment manifests (namespaces, config maps, externally provisioned runtime Secrets, monitoring). |
 
 ## Web image repository (#1288)
 
@@ -44,7 +44,7 @@ validator checks their parity; keep both trees aligned when editing either one.
 `environments/testnet/` contains no `k8s/` directory, so there is no duplicate
 of `infra/k8s/overlays/testnet`; the overlay is the only source of truth.
 
-## Network policy to monitoring mapping (#1297)
+## Network policy to monitoring mapping (#1297, #1665, #1666)
 
 `esustellar` runs a default-deny ingress policy. Scraping still works because
 `infra/k8s/network-policies.yaml` contains an explicit exception:
@@ -53,11 +53,23 @@ of `infra/k8s/overlays/testnet`; the overlay is the only source of truth.
 |---|---|---|---|
 | `deny-all-ingress` | all pods in `esustellar` | — | baseline deny |
 | `allow-monitoring` | pods labelled `app: esustellar-web` from namespace `esustellar-monitoring` | 9464 | Prometheus `esustellar-web` scrape job |
-| `allow-only-api-egress` monitoring leg | to namespace `esustellar-monitoring` (all ports) | any | return path for scrapes and Alertmanager traffic |
 
 Prometheus's `kubernetes_sd_configs` is scoped to `namespaces: [esustellar]` and
 its relabel rule rewrites every target to port `9464`, so the policy port and the
-scrape port agree.
+scrape port agree. `infra/monitoring/prometheus/prometheus-deployment.yaml`
+declares the `esustellar-monitoring` namespace, which is the canonical deployed
+stack; root `monitoring/` and `k8s/monitoring/` are legacy/reference trees.
+Prometheus initiates the scrape, and NetworkPolicy permits response traffic for
+that connection, so web pods do not need a separate egress exception to the
+monitoring namespace.
+
+The egress policies also default-deny, then allow DNS (TCP/UDP 53) and web
+traffic on TCP 80/443. These standard Kubernetes NetworkPolicies limit ports,
+not DNS names, so the web rule is not an endpoint allowlist: it permits
+connections to any destination on those ports. Tightening it to named Stellar
+RPC/API endpoints requires an FQDN-aware CNI policy or a maintained destination
+CIDR allowlist; neither is configured here. The application currently has no
+database dependency.
 
 Verification after any policy change (do not assume the manifest is enough):
 
@@ -104,7 +116,7 @@ record created by `infra/terraform/modules/dns` (`${environment}.${domain_name}`
 | staging | `staging.esustellar.io` | `esustellar-web-tls-staging` |
 | testnet | `testnet.esustellar.io` | `esustellar-web-tls-testnet` |
 
-TLS is **explicit-Certificate driven**: `infra/k8s/base/certificate.yaml` is the only
+TLS is **explicit-Certificate driven** (#1663): `infra/k8s/base/certificate.yaml` is the only
 source of the TLS secret. The Ingress deliberately has no `cert-manager.io/cluster-issuer`
 annotation, because with one cert-manager would also create its own Certificate for the
 same secret and the two would fight over it. The Ingress `tls.secretName` must equal the
@@ -114,12 +126,12 @@ Certificate's `secretName` in every overlay.
 TLS hosts or secret, or the Certificate `dnsNames` drift from the table above, or if an
 issuer annotation appears on the Ingress.
 
-## Autoscaling (#1473)
+## Autoscaling (#1473, #1664)
 
 `infra/k8s/base/hpa.yaml` scales on CPU (70%) and memory (80%). The memory target is
-measured against the 512Mi limit in the base Deployment, which is the likely constraint
-for the Next.js server before CPU is. Request-rate or latency scaling needs a custom or
-external metrics adapter, which this cluster does not provide, so it is not configured.
+measured against the Deployment's 128Mi memory request (not its 512Mi limit).
+Request-rate or latency scaling needs a custom or external metrics adapter, which
+this cluster does not provide, so it is not configured.
 The overlay validation fails if the rendered HPA stops scaling on either `cpu` or `memory`.
 
 ## Staging network (#1470)
