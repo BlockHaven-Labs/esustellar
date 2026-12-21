@@ -24,8 +24,10 @@ of these is migrated or confirmed unused in the live clusters:
 | `monitoring/` | Only Kubernetes-deployable Loki and Promtail manifests. The balance-exporter manifest was moved to `infra/monitoring/prometheus/` in #1122. See `monitoring/README.md`. |
 
 `scripts/sync-contract-ids.sh` and `infra/scripts/validate-configmaps.py` still
-read or write `config/`. `.github/workflows/secret-scanning.yml` scans this tree
-to prevent raw Kubernetes Secret values from being committed.
+read or write `config/`. `.github/workflows/secret-scanning.yml` runs Gitleaks
+on every pull request across the changed commit range (including `infra/`,
+`environments/` and `k8s/config/`) and checks the manifest trees for raw Secret
+values.
 
 ## Duplicated and superseded
 

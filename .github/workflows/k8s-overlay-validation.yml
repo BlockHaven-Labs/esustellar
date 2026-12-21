@@ -90,6 +90,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, subprocess, sys
+          from pathlib import Path
           subprocess.run([sys.executable, "-m", "pip", "install", "-q", "pyyaml"], check=True)
           import yaml
 
@@ -103,6 +104,61 @@ jobs:
               sys.exit(f"[{overlay}] rendered overlay contains no Deployment")
 
           errors = []
+          legacy_namespace = yaml.safe_load(
+              Path(f"k8s/namespaces/{overlay}.yaml").read_text(encoding="utf-8")
+          )["metadata"]["name"]
+          legacy_deployment = yaml.safe_load(
+              Path(f"k8s/deployments/{overlay}.yaml").read_text(encoding="utf-8")
+          )
+          if legacy_namespace != expected_namespace:
+              errors.append(
+                  f"legacy Namespace is {legacy_namespace!r}, expected {expected_namespace!r}"
+              )
+          if legacy_deployment["metadata"].get("namespace") != expected_namespace:
+              errors.append(
+                  f"legacy Deployment namespace is "
+                  f"{legacy_deployment['metadata'].get('namespace')!r}, expected {expected_namespace!r}"
+              )
+          config = yaml.safe_load(
+              Path(f"k8s/config/{overlay}-configmap.yaml").read_text(encoding="utf-8")
+          )
+          if config["metadata"].get("namespace") != expected_namespace:
+              errors.append(
+                  f"legacy ConfigMap namespace is {config['metadata'].get('namespace')!r}, "
+                  f"expected {expected_namespace!r}"
+              )
+          secret_manifest = Path(f"k8s/config/{overlay}-secret.yaml")
+          if secret_manifest.exists():
+              errors.append(f"raw Secret manifest {secret_manifest} must not be committed")
+
+          base_deployment = yaml.safe_load(
+              Path("infra/k8s/base/deployment.yaml").read_text(encoding="utf-8")
+          )
+          base_web = next(
+              c for c in base_deployment["spec"]["template"]["spec"]["containers"]
+              if c["name"] == "web"
+          )
+          legacy_web = next(
+              c for c in legacy_deployment["spec"]["template"]["spec"]["containers"]
+              if c["name"] == "web"
+          )
+          for setting in ("resources", "readinessProbe", "livenessProbe"):
+              if legacy_web.get(setting) != base_web.get(setting):
+                  errors.append(
+                      f"legacy Deployment {setting} differs from infra/k8s/base/deployment.yaml"
+                  )
+
+          for path in (
+              "infra/monitoring/prometheus/kustomization.yaml",
+              "infra/monitoring/grafana/kustomization.yaml",
+          ):
+              monitoring = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+              if monitoring.get("namespace") != "esustellar-monitoring":
+                  errors.append(
+                      f"{path} namespace is {monitoring.get('namespace')!r}, "
+                      "expected 'esustellar-monitoring'"
+                  )
+
           for dep in deployments:
               name = dep["metadata"]["name"]
               spec = dep["spec"]["template"]["spec"]
