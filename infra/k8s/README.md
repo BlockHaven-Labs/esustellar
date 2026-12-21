@@ -29,9 +29,10 @@ and is run by `.github/workflows/k8s-overlay-validation.yml`. See
 | mainnet | `esustellar` | `esustellar` |
 | monitoring | n/a | `esustellar-monitoring` |
 
-The legacy Namespace, Deployment, ConfigMap and Secret target the canonical
-mainnet namespace, `esustellar`. The overlay validation workflow checks namespace
-parity between both trees and the monitoring Kustomizations.
+The legacy Namespace, Deployment and ConfigMap target the canonical mainnet
+namespace, `esustellar`; runtime Secrets are provisioned out-of-band. The overlay
+validation workflow checks namespace parity between both trees and the monitoring
+Kustomizations.
 
 ## Flat deployments vs base (#1231)
 

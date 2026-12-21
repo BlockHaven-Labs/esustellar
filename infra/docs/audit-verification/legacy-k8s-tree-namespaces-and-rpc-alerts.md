@@ -17,7 +17,7 @@ Evidence was gathered by reading files. Nothing was rendered or applied to a clu
 | staging | `esustellar-staging` | `esustellar-staging` |
 | testnet | `esustellar-testnet` | `esustellar-testnet` |
 
-- **Resolution:** All three legacy Namespace manifests now match their canonical overlays. Mainnet Deployment, ConfigMap and Secret namespace fields also target `esustellar`; the monitoring Kustomizations target `esustellar-monitoring`.
+- **Resolution:** All three legacy Namespace manifests now match their canonical overlays. Mainnet Deployment and ConfigMap namespace fields also target `esustellar`; runtime Secrets are provisioned out-of-band. The monitoring Kustomizations target `esustellar-monitoring`.
 - **Status:** Satisfied. The overlay validation workflow checks namespace parity.
 
 ## #1480: `environments/testnet/k8s/`

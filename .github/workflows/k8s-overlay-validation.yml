@@ -119,15 +119,17 @@ jobs:
                   f"legacy Deployment namespace is "
                   f"{legacy_deployment['metadata'].get('namespace')!r}, expected {expected_namespace!r}"
               )
-          for suffix in ("configmap", "secret"):
-              config = yaml.safe_load(
-                  Path(f"k8s/config/{overlay}-{suffix}.yaml").read_text(encoding="utf-8")
+          config = yaml.safe_load(
+              Path(f"k8s/config/{overlay}-configmap.yaml").read_text(encoding="utf-8")
+          )
+          if config["metadata"].get("namespace") != expected_namespace:
+              errors.append(
+                  f"legacy ConfigMap namespace is {config['metadata'].get('namespace')!r}, "
+                  f"expected {expected_namespace!r}"
               )
-              if config["metadata"].get("namespace") != expected_namespace:
-                  errors.append(
-                      f"legacy {suffix} namespace is {config['metadata'].get('namespace')!r}, "
-                      f"expected {expected_namespace!r}"
-                  )
+          secret_manifest = Path(f"k8s/config/{overlay}-secret.yaml")
+          if secret_manifest.exists():
+              errors.append(f"raw Secret manifest {secret_manifest} must not be committed")
 
           base_deployment = yaml.safe_load(
               Path("infra/k8s/base/deployment.yaml").read_text(encoding="utf-8")
