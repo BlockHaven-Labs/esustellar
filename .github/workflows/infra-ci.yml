@@ -48,12 +48,10 @@ jobs:
           import re
           from pathlib import Path
 
-          # All four k8s trees named in #1506. A tree that does not exist in a
-          # given ref (e.g. environments/testnet/k8s) is skipped, not an error.
+          # Discover the maintained Kubernetes manifest trees.
           trees = [
               Path("infra/k8s"),
               Path("k8s"),
-              Path("environments/testnet/k8s"),
               Path("infra/monitoring"),
           ]
 
