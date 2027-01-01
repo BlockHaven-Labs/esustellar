@@ -3,7 +3,7 @@
 # Pins exact Rust toolchain + Stellar CLI versions so WASM output
 # is identical across machines and CI runs.
 
-FROM rust:1.85.0-bookworm@sha256:0ff31c9ffa641a62e48d543fb00b4960955ea375f40776f40f585b89e654cc5e AS builder
+FROM rust:1.101.0-bookworm@sha256:2c873f08f668851095c2df73442a1a3097ba696d5a3ad46b05b52b69cf6b2e19 AS builder
 
 # Exact Stellar CLI version compatible with soroban-sdk 23
 ARG STELLAR_CLI_VERSION=22.6.0
